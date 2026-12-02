@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { TRIP_SLUG, getPasscode } from "@/lib/board";
 import { loadViewer } from "@/lib/viewer";
-import { courseById } from "@/lib/courses";
+import { useSettings } from "@/components/Settings";
+import { courseIn, dayName } from "@/lib/settings";
 import { courseHandicap, toParText, totals, type Score } from "@/lib/scoring";
 
 // A quick check at the top of The Cup's Teams and Scores views: where the teams stand, and your own score.
@@ -22,6 +23,7 @@ export default function CupPulse() {
   const [teams, setTeams] = useState<{ name: string; points: number }[] | null>(null);
   const [mine, setMine] = useState<string | null>(null);
   const [mineSub, setMineSub] = useState("");
+  const { courses, draw } = useSettings();
 
   useEffect(() => {
     const args = { p_slug: TRIP_SLUG, p_passcode: getPasscode() };
@@ -42,7 +44,7 @@ export default function CupPulse() {
       const latest = [...mineRounds].sort((a, b) => lastAt(b).localeCompare(lastAt(a)) || b.created_at.localeCompare(a.created_at))[0];
       if (!me?.id || !latest) { setMine("—"); setMineSub("no rounds yet"); return; }
       const round = (await supabase.rpc("get_round", { ...args, p_round_id: latest.id })).data as RoundFull | null;
-      const course = round ? courseById(round.course_id) : null;
+      const course = round ? courseIn(courses, round.course_id) : null;
       const p = round?.players.find((x) => x.golfer_id === me.id);
       if (!round || !course || !p) { setMine("—"); setMineSub("no rounds yet"); return; }
       const ch = courseHandicap(p.handicap_index, course.tees.find((t) => t.name === p.tee), course.par);
@@ -54,14 +56,14 @@ export default function CupPulse() {
     loadMine();
     window.addEventListener(SCORES_CHANGED, loadMine);
     return () => window.removeEventListener(SCORES_CHANGED, loadMine);
-  }, []);
+  }, [courses]);
 
   return (
     <div className="panel cup-pulse">
       <div className="cup-pulse-teams">
         <span className="cup-pulse-label">The Cup</span>
         {teams === null ? <b className="cup-pulse-muted">…</b> : teams.length === 0 ? (
-          <><b className="cup-pulse-muted">Teams drafted Thursday</b><small>Everyone starts level</small></>
+          <><b className="cup-pulse-muted">Teams drafted {dayName(draw.day)}</b><small>Everyone starts level</small></>
         ) : (
           <ol>
             {teams.map((t) => <li key={t.name}><span>{t.name}</span><b>{t.points}</b></li>)}

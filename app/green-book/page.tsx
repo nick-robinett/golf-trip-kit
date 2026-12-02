@@ -8,8 +8,8 @@ import TabBar from "@/components/TabBar";
 import HelpButton from "@/components/HelpButton";
 import MeButton from "@/components/MeButton";
 import AreaMap from "@/components/AreaMap";
-import { ORIGIN, PLACES, type Category } from "@/lib/places";
-import { SITE } from "@/lib/site";
+import type { Category } from "@/lib/places";
+import { useSettings } from "@/components/Settings";
 
 // "away" holds the airports: travel logistics, kept in their own filter rather than under every list.
 type Filter = Category;
@@ -37,8 +37,9 @@ export default function GreenBook() {
   const [filter, setFilter] = useState<Filter>("golf");
   const [selected, setSelected] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ name: string; n: number } | null>(null);
+  const { site: SITE, origin: ORIGIN, places: PLACES } = useSettings();
 
-  const list = useMemo(() => PLACES.filter((p) => p.cat === filter).sort(byTime), [filter]);
+  const list = useMemo(() => PLACES.filter((p) => p.cat === filter).sort(byTime), [filter, PLACES]);
   const onMap = list;
   const picked = PLACES.find((p) => p.name === selected) ?? null;
 
@@ -91,7 +92,7 @@ export default function GreenBook() {
         </div>
 
         <div className="map-frame panel">
-          <AreaMap places={onMap} selected={selected} onSelect={(n) => pick(n, false)} focus={focus} />
+          <AreaMap origin={ORIGIN} places={onMap} selected={selected} onSelect={(n) => pick(n, false)} focus={focus} />
           <div className="map-card" aria-live="polite">
             {picked ? (
               <>

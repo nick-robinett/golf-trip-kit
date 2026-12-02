@@ -13,7 +13,8 @@ import CostCard from "@/components/CostCard";
 import SuggestionBox from "@/components/SuggestionBox";
 import { adoptOrganizerToken } from "@/lib/viewer";
 import { Badge } from "@/components/Brand";
-import { SITE, ORGANIZER } from "@/lib/site";
+import { useSettings } from "@/components/Settings";
+import { itinerary } from "@/lib/settings";
 import { supabase } from "@/lib/supabase";
 import {
   TRIP_SLUG, type Board, type Golfer, type Me,
@@ -24,6 +25,9 @@ const STATE_LABEL = { in: "In", maybe: "Maybe", invited: "Invited", out: "Can't 
 const ORDER = { in: 0, maybe: 1, invited: 2, out: 3 } as const;
 
 export default function Home() {
+  const settings = useSettings();
+  const { site: SITE, ORGANIZER } = settings;
+  const plan = itinerary(settings);
   const [board, setBoard] = useState<Board | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
@@ -187,11 +191,9 @@ export default function Home() {
           <p className="lede rise d1">A golf trip, Thursday to Sunday.</p>
         )}
         {!locked && <ul className="itinerary rise d1">
-          {/* Non-breaking spaces keep the last two words together so no line ends with a lone word. */}
-          <li data-golfer-row><FlagHole /><span><b>Thursday:</b> arrive at {SITE.house}, a 9‑hole welcome scramble just for fun, then the team&nbsp;draw.</span></li>
-          <li><Flag /><span><b>Friday:</b> 36 holes, the opening round and the partners&nbsp;round.</span></li>
-          <li><Flag /><span><b>Saturday:</b> the championship round in the morning, the final scramble in the&nbsp;afternoon.</span></li>
-          <li><Flag /><span><b>Sunday:</b>&nbsp;depart.</span></li>
+          {plan.map((d, i) => (
+            <li key={d.day} data-golfer-row={i === 0 ? true : undefined}>{i === 0 ? <FlagHole /> : <Flag />}<span><b>{d.label}:</b> {d.text}</span></li>
+          ))}
         </ul>}
 
         {locked ? (
@@ -332,10 +334,9 @@ export default function Home() {
             <p className="hole">Hole 3</p>
             <h2>The plan</h2>
             <ul className="itinerary plan">
-              <li data-golfer-row><FlagHole /><span><b>Thursday:</b> arrive at {SITE.house}, a 9‑hole welcome scramble just for fun, then the team&nbsp;draw.</span></li>
-              <li><Flag /><span><b>Friday:</b> 36 holes, the opening round and the partners&nbsp;round.</span></li>
-              <li><Flag /><span><b>Saturday:</b> the championship round in the morning, the final scramble in the&nbsp;afternoon.</span></li>
-              <li><Flag /><span><b>Sunday:</b>&nbsp;depart.</span></li>
+              {plan.map((d, i) => (
+                <li key={d.day} data-golfer-row={i === 0 ? true : undefined}>{i === 0 ? <FlagHole /> : <Flag />}<span><b>{d.label}:</b> {d.text}</span></li>
+              ))}
             </ul>
             <Link href="/cup" className="plan-more">See The Cup tab for courses, points and the trophy →</Link>
           </section>

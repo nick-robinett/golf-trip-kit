@@ -5,7 +5,9 @@ import { supabase } from "@/lib/supabase";
 import { TRIP_SLUG, getPasscode, getToken, initials } from "@/lib/board";
 import { loadViewer } from "@/lib/viewer";
 import { SCORES_CHANGED } from "@/components/CupPulse";
-import { ALL_COURSES, courseById, type Course } from "@/lib/courses";
+import type { Course } from "@/lib/courses";
+import { useSettings } from "@/components/Settings";
+import { courseIn } from "@/lib/settings";
 import { courseHandicap, scoreKind, strokesOn, toParText, totals, type Score } from "@/lib/scoring";
 
 // The Cup's Scores view: a simple, on-brand take on a scoring app.
@@ -119,6 +121,7 @@ const SCORE_WORD: Record<number, string> = { [-3]: "Albatross", [-2]: "Eagle", [
 // You see and score your own card. Scoring someone else is a deliberate switch, with a banner while you do.
 function RoundView({ roundId, onBack }: { roundId: string; onBack: () => void }) {
   const [round, setRound] = useState<RoundFull | null>(null);
+  const { courses } = useSettings();
   const [meId, setMeId] = useState<string | null>(null);
   const [who, setWho] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -137,7 +140,7 @@ function RoundView({ roundId, onBack }: { roundId: string; onBack: () => void })
   useEffect(() => { load(); }, [load]);
   useEffect(() => { myGolferId().then(setMeId); }, []);
 
-  const course = useMemo(() => (round ? courseById(round.course_id) : null), [round]);
+  const course = useMemo(() => (round ? courseIn(courses, round.course_id) : null), [round, courses]);
   if (!round || !course) return <div className="loading">One moment…</div>;
 
   // Who you're scoring: yourself if you're in the round, else whoever you pick.
@@ -355,13 +358,14 @@ function TeePicker({ course, value, onPick }: { course: Course; value: string; o
 function StartRound({ onStarted, onCancel }: { onStarted: (id: string) => void; onCancel: () => void }) {
   const [field, setField] = useState<CupGolfer[]>([]);
   const [meId, setMeId] = useState<string | null | undefined>(undefined);
+  const { courses: ALL_COURSES } = useSettings();
   const [courseId, setCourseId] = useState(ALL_COURSES[0].id);
   const [myTee, setMyTee] = useState("");
   const [partners, setPartners] = useState<Record<string, string>>({});
   const [showPartners, setShowPartners] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const course: Course = courseById(courseId)!;
+  const course: Course = courseIn(ALL_COURSES, courseId) ?? ALL_COURSES[0];
   const defaultTee = course.tees.find((t) => t.name === "White")?.name ?? course.tees[0].name;
   const teeOk = (t: string) => course.tees.some((x) => x.name === t);
   const tee = teeOk(myTee) ? myTee : defaultTee;
@@ -440,6 +444,7 @@ export default function CupScores() {
   const [rounds, setRounds] = useState<RoundRow[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const { courses } = useSettings();
   const load = useCallback(() => {
     rpc("get_rounds", {}).then(({ data }) => setRounds(Array.isArray(data) ? (data as RoundRow[]) : []));
   }, []);
@@ -462,7 +467,7 @@ export default function CupScores() {
         ) : (
           <ul className="sc-rounds">
             {rounds.map((r) => {
-              const c = courseById(r.course_id);
+              const c = courseIn(courses, r.course_id);
               const holes = c?.holes.length ?? 18;
               return (
                 <li key={r.id}>

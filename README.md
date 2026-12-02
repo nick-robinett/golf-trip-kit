@@ -32,15 +32,18 @@ A one-click setup with a form is on the way. For now it takes about 20 minutes a
 
 ### Make it yours (optional)
 
-| What | Where |
-| --- | --- |
-| Trip name, place, year, organizer | `lib/site.ts` |
-| Rounds, formats and points | `lib/cup.ts` |
-| Scorecards (par, stroke index, tees, rating and slope) | `lib/courses.ts` (ships with a par-72 template) |
-| Map pins and drive times | `lib/places.ts` (ships with demo pins) |
-| Lodging example and photos | `lib/lodging.ts`, `public/lodging/` |
-| Colors | `:root` in `app/globals.css` and `BRAND` in `components/Brand.tsx` |
-| Background photos | `public/photos/` |
+The trip's names and plan are saved in the database (the `settings` column on your trip), so every page reads them from there. Until you save your own, the site uses the starting values in these files. A setup form is on the way; for now you can edit the files, or save JSON to `trips.settings` in Supabase (only the parts you change; pages pick it up within a minute).
+
+| What | Settings key | Starting values |
+| --- | --- | --- |
+| Trip name, place, year, organizer, the house, the trophy | `site` | `lib/site.ts` |
+| Rounds, formats and points | `rounds` | `lib/cup.ts` |
+| Flights and the team draw | `flights`, `draw` | `lib/cup.ts` |
+| Scorecards (par, stroke index, tees, rating and slope) | `courses` | `lib/courses.ts` (a par-72 template) |
+| Where drive times start, map pins | `origin`, `places` | `lib/places.ts` (demo pins) |
+| Lodging example and photos | `lodging` | `lib/lodging.ts`, `public/lodging/` |
+| Colors | | `:root` in `app/globals.css` and `BRAND` in `components/Brand.tsx` |
+| Background photos | | `public/photos/` |
 
 Costs, the deposit and its due date, the house once booked, announcements, captains and teams are all set on the Trip desk.
 

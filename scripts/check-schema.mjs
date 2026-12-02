@@ -42,5 +42,23 @@ console.log("submit_feedback: ok");
 let blocked = false; try { await q("select * from public.golfers"); } catch { blocked = true; }
 const rows = blocked ? "blocked" : (await q("select count(*) n from public.golfers"))[0].n + " rows visible";
 console.log("guest reading golfers table directly:", rows);
+console.log("get_settings (empty trip):", JSON.stringify((await q("select public.get_settings('golf-trip') s"))[0].s));
+await db.exec("reset role");
+// The setup wizard saves the trip's names and plan to trips.settings: guests read them back, the change is logged,
+// and anything that isn't a JSON object is refused. (Saved as a signed-in organizer.)
+const org = "00000000-0000-0000-0000-0000000000a1";
+await q("insert into auth.users (id) values ($1)", [org]);
+await q("insert into public.admins (user_id) values ($1)", [org]);
+await q("select set_config('test.uid', $1, false)", [org]);
+await q(`update public.trips set settings = '{"site":{"name":"Test Classic"}}' where slug = 'golf-trip'`);
+const logged = (await q("select details from public.activity_log where action = 'organizer_changed_settings' order by id desc limit 1"))[0]?.details;
+console.log("settings change logged:", JSON.stringify(logged));
+let refused = false; try { await q("update public.trips set settings = '[]' where slug = 'golf-trip'"); } catch { refused = true; }
+console.log("non-object settings:", refused ? "refused" : "ACCEPTED (bad)");
+await q("select set_config('test.uid', '', false)");
+await db.exec("set role anon");
+const saved = (await q("select public.get_settings('golf-trip') s"))[0].s;
+console.log("get_settings (saved):", saved?.site?.name ?? JSON.stringify(saved));
+if (saved?.site?.name !== "Test Classic" || !refused || logged?.setup !== "updated") { console.log("FAIL settings"); process.exit(1); }
 await db.exec("reset role");
 console.log("activity_log rows:", await count("select count(*) from public.activity_log"));

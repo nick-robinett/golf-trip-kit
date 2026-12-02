@@ -10,17 +10,9 @@ import { Badge } from "@/components/Brand";
 import TabBar from "@/components/TabBar";
 import HelpButton from "@/components/HelpButton";
 import MeButton from "@/components/MeButton";
-import { ROUNDS, FLIGHTS, DRAW, TOTAL_HOLES, INDIVIDUAL_HOLES, MAX_POINTS, POINT_ROUNDS, type Round } from "@/lib/cup";
-import { SITE } from "@/lib/site";
-
-// Trip days, in order, with the date each falls on.
-// Dates show once the weekend is locked in; until then just the day names.
-const DAYS = [
-  { day: "Thu", label: "Thursday", date: "" },
-  { day: "Fri", label: "Friday", date: "" },
-  { day: "Sat", label: "Saturday", date: "" },
-];
-const PLACES = ROUNDS.find((r) => r.points[0] > 0)!.points; // same for every points round
+import { useSettings } from "@/components/Settings";
+import { cupNumbers, dayName, titleRoundId } from "@/lib/settings";
+import type { Round } from "@/lib/cup";
 
 // The two competitions, as pills: Team points (the Cup, trophy icon) and the individual 54-hole title (medal icon).
 function TrophyIcon() {
@@ -42,7 +34,9 @@ function MedalIcon() {
   );
 }
 function CountPills({ r }: { r: Round }) {
+  const { rounds } = useSettings();
   if (!r.counts.length) return null;
+  const INDIVIDUAL_HOLES = cupNumbers(rounds).individualHoles;
   return (
     <span className="cup-pills">
       {r.counts.includes("team") && <span className="cup-pill team"><TrophyIcon />Team points</span>}
@@ -52,9 +46,10 @@ function CountPills({ r }: { r: Round }) {
 }
 
 // One round as a tappable row: the essentials up front, the details one tap away.
-function RoundRow({ r }: { r: Round }) {
+function RoundRow({ r, titleId }: { r: Round; titleId: string | null }) {
+  const { site } = useSettings();
   return (
-    <li className={r.id === "sat-am" ? "cup-row title-round" : "cup-row"}>
+    <li className={r.id === titleId ? "cup-row title-round" : "cup-row"}>
       <details>
         <summary>
           <span className="cup-row-when"><b>{r.holes}</b>holes</span>
@@ -74,7 +69,7 @@ function RoundRow({ r }: { r: Round }) {
           <div><dt>Handicap</dt><dd>{r.allowance}</dd></div>
           {r.teamScore && <div><dt>Team score</dt><dd>{r.teamScore}</dd></div>}
           {r.points[0] > 0 && <div><dt>Team points</dt><dd>1st place {r.points[0]} · 2nd {r.points[1]} · 3rd {r.points[2]}</dd></div>}
-          <div><dt>Counts for</dt><dd>{r.counts.length ? <CountPills r={r} /> : "No points toward The Cup. Anything else is decided on site."}</dd></div>
+          <div><dt>Counts for</dt><dd>{r.counts.length ? <CountPills r={r} /> : `No points toward ${site.cup}. Anything else is decided on site.`}</dd></div>
         </dl>
       </details>
     </li>
@@ -89,6 +84,13 @@ type View = (typeof VIEWS)[number]["id"];
 // The tournament tab: how the weekend's two championships play out, and who's on whose team.
 export default function CupPage() {
   const [view, setView] = useState<View>("schedule");
+  const { site: SITE, rounds: ROUNDS, flights: FLIGHTS, draw: DRAW } = useSettings();
+  const { totalHoles: TOTAL_HOLES, individualHoles: INDIVIDUAL_HOLES, maxPoints: MAX_POINTS, pointRounds: POINT_ROUNDS, places: PLACES } = cupNumbers(ROUNDS);
+  const titleId = titleRoundId(ROUNDS);
+  // Trip days in order: every day that has a round, plus the draw's day.
+  const DAYS = [...new Set([...ROUNDS.map((r) => r.day), DRAW.day])]
+    .sort((a, b) => ROUNDS.findIndex((r) => r.day === a) - ROUNDS.findIndex((r) => r.day === b))
+    .map((day) => ({ day, label: dayName(day), date: "" }));
   // /cup?view=teams or /cup?view=scores opens straight to that view.
   useEffect(() => {
     const v = new URLSearchParams(window.location.search).get("view");
@@ -215,7 +217,7 @@ export default function CupPage() {
             <div key={d.day} className="cup-dayblock">
               <p className="cup-dayhead"><b>{d.label}</b> {d.date}</p>
               <ul className="cup-list panel">
-                {ROUNDS.filter((r) => r.day === d.day).map((r) => <RoundRow key={r.id} r={r} />)}
+                {ROUNDS.filter((r) => r.day === d.day).map((r) => <RoundRow key={r.id} r={r} titleId={titleId} />)}
                 {d.day === DRAW.day && (
                   <li className="cup-row draw">
                     <div className="cup-draw-row">

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { TRIP_SLUG, confirmedCount, costShare, depositCents, dollarRange, dollars, getPasscode, getToken, shortDate, splitName, type Board, type Me } from "@/lib/board";
-import { SITE, ORGANIZER } from "@/lib/site";
+import { useSettings } from "@/components/Settings";
 
 // The one thing the group needs from this golfer to move toward booking:
 //  - still deciding: lock in your answer
@@ -12,6 +12,7 @@ import { SITE, ORGANIZER } from "@/lib/site";
 //    Kept to one line: what it covers (and the true-up) lives on Hole 1, one tap away via "What's it cover?"
 // (Profiles are optional for now, so there's no prompt to fill one in.)
 export default function NextStep({ board, me, onChange }: { board: Board; me: Me | null; onChange?: () => void }) {
+  const { site: SITE, ORGANIZER } = useSettings();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [thanks, setThanks] = useState<"app" | "told_organizer" | null>(null);

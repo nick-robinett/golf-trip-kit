@@ -7,7 +7,7 @@ import HelpButton from "@/components/HelpButton";
 import { supabase } from "@/lib/supabase";
 import { ARRIVALS, arrivalLabel, TRIP_SLUG, getPasscode, getToken, initials, shortName, splitName, type Board, type GolfDetails, type Me, type Profile, type Viewer } from "@/lib/board";
 import { loadViewer } from "@/lib/viewer";
-import { SITE } from "@/lib/site";
+import { useSettings } from "@/components/Settings";
 
 // Profiles: kept by each golfer, used everywhere (handicap and game for the Cup, phone,
 // how they're getting there). Nothing on it is required. Three ways in:
@@ -60,6 +60,7 @@ const MAX_HCP = 20;
 const hcpText = (n: number) => (n < 0 ? `+${Math.abs(n)}` : String(n));
 
 export default function ProfilePage() {
+  const { site: SITE } = useSettings();
   const [mode, setMode] = useState<Mode>({ kind: "loading" });
   const [form, setForm] = useState<Form>(EMPTY);
   const [saving, setSaving] = useState(false);

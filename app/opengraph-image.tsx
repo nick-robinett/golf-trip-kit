@@ -1,10 +1,11 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { SITE } from "@/lib/site";
+import { fetchSettings } from "@/lib/settings-server";
 
-// The card people see when the trip link is texted or shared. Built once at deploy time.
-export const alt = `${SITE.name} · Golf trip to ${SITE.place} · ${SITE.year}`;
+// The card people see when the trip link is texted or shared. Names come from the trip setup.
+export const alt = "Golf trip: who's in, the dates and the plan";
+export const revalidate = 60;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -19,6 +20,7 @@ async function font(pkg: string, file: string) {
 }
 
 export default async function Image() {
+  const { site: SITE } = await fetchSettings();
   const words = SITE.name.split(" ");
   const tail = words.pop() ?? "";
   const head = words.join(" ");

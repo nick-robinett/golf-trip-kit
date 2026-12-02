@@ -1,6 +1,6 @@
 // Everything that names this trip, in one place. Change these and the whole site follows:
 // the header on every page, the browser tab, the link preview, the trophy and the organizer's name in the copy.
-// (A setup wizard that saves these from a form is on the way; until then, edit this file.)
+// These are the starting values: once the trip saves its own (trips.settings), the site uses those instead.
 export const SITE = {
   name: "Our Golf Trip",            // what the trip is called, e.g. "The Desert Classic"
   cup: "The Cup",                   // the team trophy, e.g. "The Desert Classic Cup"

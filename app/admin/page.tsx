@@ -11,7 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { costShare, dollarRange, dollars, type CostLine, type House } from "@/lib/board";
 import { TRIP_SLUG, type Answer, type Board, type DateWindow, type Status, addDays, rankWindows, shortName, windowDays, windowLabel } from "@/lib/board";
 import { describe, when, type ActivityEntry, type FeedbackNote } from "@/lib/activity";
-import { SITE } from "@/lib/site";
+import { useSettings } from "@/components/Settings";
 
 type Trip = {
   id: string; name: string; tagline: string; max_golfers: number; locked_window_id: string | null; passcode: string | null;
@@ -35,6 +35,7 @@ const colHead = (w: DateWindow): [string, string] => {
 type Auth = "checking" | "signed-out" | "not-admin" | "admin";
 
 export default function Admin() {
+  const { site: SITE } = useSettings();
   const [auth, setAuth] = useState<Auth>("checking");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);

@@ -1,11 +1,12 @@
 "use client";
 
 import { useRef } from "react";
-import { ORGANIZER } from "@/lib/site";
+import { useSettings } from "@/components/Settings";
 
 // "Help" pill for the top of each page. Opens a small branded popup that points people to the organizer
 // and answers the problems most likely to come up (new phone, name taken, something broken).
 export default function HelpButton() {
+  const { ORGANIZER } = useSettings();
   const dialog = useRef<HTMLDialogElement>(null);
 
   return (

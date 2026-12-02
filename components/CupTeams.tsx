@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { TRIP_SLUG, getPasscode, initials } from "@/lib/board";
-import { MAX_POINTS, POINT_ROUNDS } from "@/lib/cup";
-import { SITE } from "@/lib/site";
+import { useSettings } from "@/components/Settings";
+import { cupNumbers, dayName } from "@/lib/settings";
 
 // The Cup's Teams view: who's on whose team, each golfer's score and each team's points.
-// Before Thursday's draw it shows the captains and the field; after, the standings and rosters.
+// Before the team draw it shows the captains and the field; after, the standings and rosters.
 // Scores and points stay at zero until scoring opens (once tee times are booked and the courses are set).
 
 type CupGolfer = { id: string; name: string; status: string; team: string | null; handicap_index: number | null; has_ghin: boolean };
@@ -39,6 +39,8 @@ function Person({ g, captain, right }: { g: CupGolfer; captain?: boolean; right?
 export default function CupTeams() {
   const [cup, setCup] = useState<Cup | null>(null);
   const [failed, setFailed] = useState(false);
+  const { site: SITE, rounds, draw } = useSettings();
+  const { maxPoints: MAX_POINTS, pointRounds: POINT_ROUNDS } = cupNumbers(rounds);
   useEffect(() => {
     supabase.rpc("get_cup", { p_slug: TRIP_SLUG, p_passcode: getPasscode() }).then(({ data, error }) => {
       if (error || !data || (data as { locked?: boolean }).locked) setFailed(true);
@@ -69,7 +71,7 @@ export default function CupTeams() {
       <>
         <section>
           <p className="hole">The draw</p>
-          <h2>Thursday night</h2>
+          <h2>{dayName(draw.day)} · {draw.when.split(" · ")[0]}</h2>
           <div className="panel cup-pre">
             <p>Teams are drafted at {SITE.house}. The three lowest handicaps captain and pick snake-style, with everyone&apos;s handicap on the board so it stays even.</p>
           </div>

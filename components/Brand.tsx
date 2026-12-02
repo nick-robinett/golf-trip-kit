@@ -1,9 +1,11 @@
+"use client";
+
 import { useId } from "react";
-import { SITE } from "@/lib/site";
+import { useSettings } from "@/components/Settings";
 
 // The site's marks: a flag on a green. Colours are fixed brand values (keep in step with :root in globals.css).
+// The trip's name (read aloud by screen readers) comes from the trip setup.
 export const BRAND = {
-  name: SITE.name,
   ink: "#0c1726",
   deep: "#17304a",
   cream: "#f2f5f8",
@@ -25,8 +27,9 @@ function Emblem() {
 
 // Text-free crest for small sizes, where ring lettering would be unreadable.
 export function Badge({ size = 56, className }: { size?: number; className?: string }) {
+  const { site } = useSettings();
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label={BRAND.name}>
+    <svg className={className} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label={site.name}>
       <circle cx="100" cy="100" r="96" fill={BRAND.deep} stroke={BRAND.accent} strokeWidth="5" />
       <circle cx="100" cy="100" r="80" fill="none" stroke={BRAND.accent} strokeWidth="1.5" />
       <g transform="translate(0,-4)"><Emblem /></g>
@@ -37,8 +40,9 @@ export function Badge({ size = 56, className }: { size?: number; className?: str
 // Full crest with the place and year around the ring.
 export function Crest({ size = 160, venue, year, className }: { size?: number; venue: string; year: string; className?: string }) {
   const id = useId().replace(/:/g, "");
+  const { site } = useSettings();
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label={`${BRAND.name}, ${venue}, ${year}`}>
+    <svg className={className} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label={`${site.name}, ${venue}, ${year}`}>
       <defs>
         <path id={`${id}t`} d="M26,100 a74,74 0 0,1 148,0" />
         <path id={`${id}b`} d="M15,100 a85,85 0 0,0 170,0" />

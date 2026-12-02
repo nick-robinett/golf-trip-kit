@@ -60,6 +60,35 @@ export function mergeSettings(raw: unknown): TripSettings {
 // A word at the start of a sentence: "the organizer" -> "The organizer".
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// The individual round played in flights: the one marked titleRound, else the last round that counts
+// for the individual title.
+export const titleRoundId = (rounds: Round[]) =>
+  (rounds.find((r) => r.titleRound) ?? [...rounds].reverse().find((r) => r.counts.includes("individual")))?.id ?? null;
+
+// Short day chips ("Thu") to full names for headings.
+const DAY_NAMES: Record<string, string> = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
+export const dayName = (day: string) => DAY_NAMES[day] ?? day;
+
+// The trip day by day, in plain words, from the rounds and the draw: arrival on the first day, the rounds
+// each day, the draw on its day, and leaving the day after the last round.
+const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export function itinerary(s: Pick<TripSettings, "rounds" | "draw" | "site">) {
+  const days = [...new Set([...s.rounds.map((r) => r.day), s.draw.day])].sort((a, b) => {
+    const ia = s.rounds.findIndex((r) => r.day === a), ib = s.rounds.findIndex((r) => r.day === b);
+    return (ia < 0 ? -1 : ia) - (ib < 0 ? -1 : ib);
+  });
+  const list = days.map((day, i) => {
+    const rounds = s.rounds.filter((r) => r.day === day).map((r) => `${r.title.toLowerCase()} (${r.holes} holes)`);
+    const parts = [...(i === 0 ? [`arrive at ${s.site.house}`] : []), ...rounds];
+    let text = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0] ?? "";
+    if (day === s.draw.day) text = text ? `${text}, then ${s.draw.title.toLowerCase()}` : s.draw.title;
+    return { day, label: dayName(day), text: cap(text) + "." };
+  });
+  const last = WEEK.indexOf(days[days.length - 1]);
+  if (last >= 0) list.push({ day: WEEK[(last + 1) % 7], label: dayName(WEEK[(last + 1) % 7]), text: "Depart." });
+  return list;
+}
+
 export const courseIn = (courses: Course[], id: string) => courses.find((c) => c.id === id) ?? null;
 
 // The Cup's headline numbers, worked out from the rounds.

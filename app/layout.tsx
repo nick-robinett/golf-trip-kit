@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import "./globals.css";
 import EasterGolfer from "@/components/EasterGolfer";
-import { SITE } from "@/lib/site";
+import { SettingsProvider } from "@/components/Settings";
+import { fetchSettings } from "@/lib/settings-server";
 
 const display = Cormorant_Garamond({
   subsets: ["latin"],
@@ -12,24 +13,36 @@ const display = Cormorant_Garamond({
 });
 const body = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-body" });
 
-const title = `${SITE.name} · ${SITE.place} ${SITE.year}`;
-const description = `A golf trip to ${SITE.place}, Thursday to Sunday. See who's in and which dates work.`;
-
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE.url),
-  title,
-  description,
-  openGraph: { title, description, siteName: SITE.name, type: "website" },
-  twitter: { card: "summary_large_image", title, description },
-};
+// The browser tab and link preview take the trip's names from its setup (trips.settings).
+export async function generateMetadata(): Promise<Metadata> {
+  const { site } = await fetchSettings();
+  const title = `${site.name} · ${site.place} ${site.year}`;
+  const description = `A golf trip to ${site.place}, Thursday to Sunday. See who's in and which dates work.`;
+  let metadataBase: URL | undefined;
+  try {
+    metadataBase = new URL(site.url);
+  } catch {
+    metadataBase = undefined; // a half-typed address in setup shouldn't break every page
+  }
+  return {
+    metadataBase,
+    title,
+    description,
+    openGraph: { title, description, siteName: site.name, type: "website" },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0c1726", viewportFit: "cover" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const settings = await fetchSettings();
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
-        {children}
-        <EasterGolfer />
+        <SettingsProvider value={settings}>
+          {children}
+          <EasterGolfer />
+        </SettingsProvider>
       </body>
     </html>
   );

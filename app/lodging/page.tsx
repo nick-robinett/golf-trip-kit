@@ -7,10 +7,9 @@ import { Badge } from "@/components/Brand";
 import TabBar from "@/components/TabBar";
 import HelpButton from "@/components/HelpButton";
 import MeButton from "@/components/MeButton";
-import { EXAMPLE_LODGING as house } from "@/lib/lodging";
 import { supabase } from "@/lib/supabase";
 import { TRIP_SLUG, getPasscode, windowLabel, type Board, type House } from "@/lib/board";
-import { SITE } from "@/lib/site";
+import { useSettings } from "@/components/Settings";
 
 // The real house, once the organizer marks it booked and fills it in on the Trip desk.
 function BookedHouse({ h }: { h: House }) {
@@ -39,6 +38,7 @@ function BookedHouse({ h }: { h: House }) {
 function Viewer({ start, onClose }: { start: number; onClose: () => void }) {
   const strip = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(start);
+  const { lodging: house } = useSettings();
   const n = house.photos.length;
   const go = (i: number) => {
     const el = strip.current;
@@ -87,6 +87,7 @@ function Viewer({ start, onClose }: { start: number; onClose: () => void }) {
 
 // A row of thumbnails; each opens the viewer at that photo.
 function Thumbs({ onOpen }: { onOpen: (i: number) => void }) {
+  const { lodging: house } = useSettings();
   if (!house.photos.length) return null;
   return (
     <div className="lodge-thumbs-row">
@@ -107,6 +108,7 @@ function Thumbs({ onOpen }: { onOpen: (i: number) => void }) {
 function Photos({ tag, onOpen }: { tag: string; onOpen: (i: number) => void }) {
   const [index, setIndex] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
+  const { lodging: house } = useSettings();
   // No photos yet: a simple drawing of a house in their place.
   if (!house.photos.length) return (
     <div className="lodge-photo lodge-photo-empty">
@@ -144,6 +146,8 @@ function Photos({ tag, onOpen }: { tag: string; onOpen: (i: number) => void }) {
 }
 
 export default function LodgingPage() {
+  // The example listing (or the one saved in the trip setup) until the real house is booked.
+  const { site: SITE, lodging: house } = useSettings();
   // Booked: the listing below is the house (unless the organizer entered a different one on the Trip desk).
   const [booked, setBooked] = useState<House | null>(null);
   const [isBooked, setIsBooked] = useState(false);
@@ -159,7 +163,7 @@ export default function LodgingPage() {
       if (b.trip.house?.link && b.trip.house.link !== house.link.href) setBooked(b.trip.house);
       else setExtra(b.trip.house ?? {});
     });
-  }, []);
+  }, [house.link.href]);
   const [extra, setExtra] = useState<House>({});
   const [stay, setStay] = useState<string | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);

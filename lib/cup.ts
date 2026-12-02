@@ -2,8 +2,6 @@
 // Courses are proposed until tee times are booked (the booking date lives on the Trip desk and shows on Road to the first tee). Points are team championship points, not strokes.
 // Thursday is just for fun: no points, and teams are drawn that night. Every points round is worth the same.
 // Later, live scoring reads these rounds (format, allowance, points) to build the leaderboards.
-import { SITE } from "@/lib/site";
-
 export type Counts = "team" | "individual";
 
 export type Round = {
@@ -20,6 +18,7 @@ export type Round = {
   groups: string;       // who plays together
   allowance: string;    // handicap allowance
   points: [number, number, number]; // team points for 1st, 2nd, 3rd
+  titleRound?: boolean; // the individual round played in flights (highlighted on the schedule)
 };
 
 export const ROUNDS: Round[] = [
@@ -75,6 +74,7 @@ export const ROUNDS: Round[] = [
     holes: 18,
     title: "Championship round",
     format: "Individual stroke play · flights",
+    titleRound: true,
     course: "Course to be confirmed",
     courseNote: "Save the best course for the title round · drive time",
     counts: ["individual", "team"],
@@ -121,8 +121,9 @@ export const FLIGHTS = [
   { id: "C", label: "C Flight", who: "Last 4", tee: "Off first" },
 ];
 
-export const AWARDS = [
-  { name: SITE.cup, who: "The winning team of four", note: "The traveling trophy. The big one." },
+// The prizes. The team trophy is named in the trip setup (site.cup).
+export const awards = (cupName: string) => [
+  { name: cupName, who: "The winning team of four", note: "The traveling trophy. The big one." },
   { name: "Flight champions", who: "A, B and C", note: "Low 54-hole net in each flight · a keepsake each" },
   { name: "Low gross · Low net", who: "Whole field, 54 holes", note: "Name on the board and bragging rights" },
 ];

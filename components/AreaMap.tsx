@@ -3,7 +3,8 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef } from "react";
 import type { Map as MapLibreMap, Marker, StyleSpecification } from "maplibre-gl";
-import { ORIGIN, type Category, type Place } from "@/lib/places";
+import type { Category, Place } from "@/lib/places";
+import type { Origin } from "@/lib/settings";
 
 const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 
@@ -77,11 +78,13 @@ function pinElement(p: Place, selected: boolean) {
 }
 
 export default function AreaMap({
+  origin: ORIGIN,
   places,
   selected,
   onSelect,
   focus,
 }: {
+  origin: Origin; // the house: drive times start here
   places: Place[];
   selected: string | null;
   onSelect: (name: string) => void;

@@ -10,7 +10,7 @@ import {
   TRIP_SLUG, type Answer, type Board, type Me,
   clearToken, costShare, dollarRange, getPasscode, getToken, leaders, rankWindows, setToken, splitName, windowDays, windowLabel,
 } from "@/lib/board";
-import { SITE } from "@/lib/site";
+import { useSettings } from "@/components/Settings";
 
 type Step = "name" | "dates" | "done";
 
@@ -21,6 +21,7 @@ const ANSWER_LABEL: Record<Answer, string> = { yes: "Can go", maybe: "Maybe", no
 const RSVP_LABEL: Record<Answer, string> = { yes: "I’m in", maybe: "Maybe", no: "Can’t make it" };
 
 export default function Welcome() {
+  const { site: SITE } = useSettings();
   const [board, setBoard] = useState<Board | null>(null);
   const [failed, setFailed] = useState(false);
   const [token, setTokenState] = useState<string | null>(null);
