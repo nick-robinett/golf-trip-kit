@@ -119,7 +119,7 @@ export function describe(e: ActivityEntry): { title: string; lines: { text: stri
     case "organizer_unlocked_dates":
       return { title: `You unlocked ${dates}`, lines: [] };
     case "organizer_changed_settings": {
-      const names: Record<string, string> = { name: "trip name", tagline: "line above the name", max_golfers: "field size", passcode: "passcode" };
+      const names: Record<string, string> = { name: "trip name", tagline: "line above the name", max_golfers: "field size", passcode: "passcode", setup: "trip setup" };
       const changed = Object.keys(d).map((k) => `${names[k] ?? k}: ${d[k]}`);
       return { title: "You changed trip settings", lines: changed.map((text) => ({ text })) };
     }

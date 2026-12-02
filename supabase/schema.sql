@@ -134,7 +134,8 @@ create table public.trips (
   announcement_at timestamp with time zone,
   house jsonb default '{}'::jsonb not null,
   captains uuid[],
-  teams jsonb default '[]'::jsonb not null
+  teams jsonb default '[]'::jsonb not null,
+  settings jsonb default '{}'::jsonb not null
 );
 
 -- Serial sequences belong to their columns
@@ -183,6 +184,7 @@ alter table public.trips add constraint trips_max_golfers_check CHECK (((max_gol
 alter table public.trips add constraint trips_min_golfers_check CHECK (((min_golfers >= 1) AND (min_golfers <= 40)));
 alter table public.trips add constraint trips_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 80)));
 alter table public.trips add constraint trips_passcode_check CHECK (((passcode IS NULL) OR ((char_length(btrim(passcode)) >= 1) AND (char_length(btrim(passcode)) <= 40))));
+alter table public.trips add constraint trips_settings_check CHECK (((jsonb_typeof(settings) = 'object'::text) AND (octet_length((settings)::text) <= 262144)));
 alter table public.trips add constraint trips_pay_note_check CHECK (((pay_note IS NULL) OR (char_length(pay_note) <= 200)));
 
 -- ===== Foreign keys =====
@@ -562,6 +564,18 @@ AS $function$
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.get_settings(p_slug text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  -- The trip's setup from the wizard: names, schedule, courses, map pins, lodging example.
+  -- Public on purpose (it is what every page is built from, like the site title); never guest data.
+  select t.settings from public.trips t where t.slug = p_slug
+$function$
+;
+
 CREATE OR REPLACE FUNCTION public.get_suggestions(p_slug text, p_token uuid, p_passcode text)
  RETURNS jsonb
  LANGUAGE sql
@@ -673,6 +687,7 @@ begin
         'costs', case when new.cost_lines is distinct from old.cost_lines or new.deposit_cents is distinct from old.deposit_cents
                        or new.deposit_due is distinct from old.deposit_due or new.pay_note is distinct from old.pay_note then 'updated' end,
         'house', case when new.house is distinct from old.house then 'updated' end,
+        'setup', case when new.settings is distinct from old.settings then 'updated' end,
         'passcode', case when new.passcode is distinct from old.passcode then case when new.passcode is null then 'turned off' else 'changed' end end));
       if v_details = '{}'::jsonb then return new; end if;
     end if;
@@ -1123,6 +1138,10 @@ revoke all on function public.get_rounds(p_slug text, p_passcode text) from publ
 grant execute on function public.get_rounds(p_slug text, p_passcode text) to anon;
 grant execute on function public.get_rounds(p_slug text, p_passcode text) to authenticated;
 grant execute on function public.get_rounds(p_slug text, p_passcode text) to service_role;
+revoke all on function public.get_settings(p_slug text) from public, anon, authenticated, service_role;
+grant execute on function public.get_settings(p_slug text) to anon;
+grant execute on function public.get_settings(p_slug text) to authenticated;
+grant execute on function public.get_settings(p_slug text) to service_role;
 revoke all on function public.get_suggestions(p_slug text, p_token uuid, p_passcode text) from public, anon, authenticated, service_role;
 grant execute on function public.get_suggestions(p_slug text, p_token uuid, p_passcode text) to anon;
 grant execute on function public.get_suggestions(p_slug text, p_token uuid, p_passcode text) to authenticated;
