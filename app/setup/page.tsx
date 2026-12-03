@@ -6,6 +6,7 @@ import { Badge } from "@/components/Brand";
 import { ExitIcon } from "@/components/DeskIcons";
 import { SignIn, useOrganizer } from "@/components/setup/parts";
 import NamesStep from "@/components/setup/NamesStep";
+import LookStep from "@/components/setup/LookStep";
 import GroupStep from "@/components/setup/GroupStep";
 import ScheduleStep from "@/components/setup/ScheduleStep";
 import CoursesStep from "@/components/setup/CoursesStep";
@@ -18,7 +19,7 @@ import { mergeSettings } from "@/lib/settings";
 import { STEPS, type StepId } from "@/lib/setup";
 import { TRIP_SLUG, type DateWindow } from "@/lib/board";
 
-// The setup wizard: a few short steps that fill in the trip's names, dates, schedule, scorecards, map and
+// The setup wizard: a few short steps that fill in the trip's names, look, dates, schedule, scorecards, map and
 // lodging. Each step saves on its own (to trips.settings and the trip row), so you can stop and come back.
 // The Trip desk links to each step to change it later. /setup?step=map opens a step directly.
 export default function Setup() {
@@ -149,6 +150,7 @@ function Wizard({ preview }: { preview: boolean }) {
           // Keyed by step so each opens with the latest saved values.
           <div key={step}>
             {step === "names" && <NamesStep {...props} />}
+            {step === "look" && <LookStep {...props} />}
             {step === "group" && <GroupStep {...props} />}
             {step === "schedule" && <ScheduleStep {...props} />}
             {step === "courses" && <CoursesStep {...props} />}

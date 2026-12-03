@@ -170,7 +170,7 @@ export default function LodgingPage() {
 
   return (
     <>
-      <Backdrop photo="hills" only deep />
+      <Backdrop photo="scene" only deep />
       <header className="wrap gb-head">
         <div className="brand-lockup">
           <Link href="/" className="logo-link" aria-label={`${SITE.name} home`}><Badge size={44} /></Link>

@@ -8,6 +8,7 @@ export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as con
 // The wizard's steps, in order. Each saves on its own, so the organizer can stop anywhere and come back.
 export const STEPS = [
   { id: "names", label: "Names" },
+  { id: "look", label: "Look" },
   { id: "group", label: "Group & dates" },
   { id: "schedule", label: "Schedule" },
   { id: "courses", label: "Scorecards" },

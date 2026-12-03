@@ -15,7 +15,7 @@ deposit and fills in a golfer profile. You run it all from the Trip desk.
 | Area map | `/green-book` | Courses, food, supplies and airports, with drive times from the house |
 | Lodging | `/lodging` | Where you're staying, with directions once it's booked |
 | Profile | `/profile` | Handicap, travel plans and shirt size for each golfer |
-| Trip setup | `/setup` | Organizer: a few short steps for the trip's names, dates, schedule, scorecards, map and lodging |
+| Trip setup | `/setup` | Organizer: a few short steps for the trip's names, colors and logo, dates, schedule, scorecards, map and lodging |
 | Trip desk | `/admin` | Organizer dashboard: golfers, dates, deposits, costs, teams, suggestions and an activity log |
 
 ## Set it up
@@ -29,7 +29,7 @@ A one-click deploy is on the way. For now it takes about 20 minutes and no codin
 3. **Let sign-in links work:** in Supabase → Authentication → URL Configuration, set the Site URL to your site's
    address and add `https://your-site-address/**` under Redirect URLs.
 4. **Set it up:** open `/setup` on your new site and sign in with your email. The first person to sign in becomes
-   the organizer. A few short steps fill in the trip's name, dates, schedule, scorecards, map and lodging.
+   the organizer. A few short steps fill in the trip's name, colors and logo, dates, schedule, scorecards, map and lodging.
    Then join at `/welcome` like everyone else, and send the link to the group.
 
 ### Make it yours (optional)
@@ -46,8 +46,8 @@ values in these files, so a brand-new site works before setup:
 | Scorecards (par, stroke index, tees, rating and slope) | `courses` | `lib/courses.ts` (a par-72 template) |
 | Where drive times start, map pins | `origin`, `places` | `lib/places.ts` (demo pins) |
 | Lodging example and photos | `lodging` | `lib/lodging.ts`, `public/lodging/` |
-| Colors | | `:root` in `app/globals.css` and `BRAND` in `components/Brand.tsx` |
-| Background photos | | `public/photos/` |
+| Colors (five presets, or your own accent) and logo | `theme` | `lib/theme.ts` (Midnight, no logo) |
+| Background photos | | `public/photos/` (The Cup and the Area map); other pages use a drawing in your colors |
 
 Costs, the deposit and its due date, the house once booked, announcements, captains, teams and an optional passcode are all set on the Trip desk.
 
@@ -73,7 +73,7 @@ MapLibre GL with OpenFreeMap tiles, and Vercel for hosting.
 
 ## Credits
 
-Photos via Wikimedia Commons (Larry D. Moore, CC BY 4.0; Brandonrush, CC0). Map data and address search (Nominatim) © OpenStreetMap contributors.
+Photos via Wikimedia Commons (Brandonrush, CC0). Map data and address search (Nominatim) © OpenStreetMap contributors.
 
 ## License
 

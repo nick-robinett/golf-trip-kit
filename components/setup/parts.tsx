@@ -42,7 +42,7 @@ export function SignIn({ auth, back }: { auth: Auth; back: string }) {
   };
   return (
     <>
-      <Backdrop photo="hills" only deep />
+      <Backdrop photo="scene" only deep />
       <div className="admin">
         <p className="eyebrow"><Flag />Organizer</p>
         <h1>Set up your trip</h1>

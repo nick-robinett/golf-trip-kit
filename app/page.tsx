@@ -103,7 +103,7 @@ export default function Home() {
   if (!board) {
     return (
       <>
-        <Backdrop photo="hills" only />
+        <Backdrop photo="scene" only />
         <div className="loading">{failed ? "Couldn't load the trip. Check your connection." : "Setting the table…"}</div>
       </>
     );
@@ -175,7 +175,7 @@ export default function Home() {
 
   return (
     <>
-      <Backdrop photo="hills" only />
+      <Backdrop photo="scene" only />
 
       <header className={locked ? "hero wrap compact" : "hero wrap"}>
         <div className="brand-lockup rise">
@@ -355,8 +355,6 @@ export default function Home() {
 
       <footer className="wrap">
         <p className="signoff">{SITE.name} · Est. {SITE.year}</p>
-        Photo: Larry D. Moore,{" "}
-        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, via Wikimedia Commons.
         <p className="organizer"><Link href="/admin">{isOrganizer ? "Trip desk" : "Organizer sign-in"}</Link></p>
       </footer>
       <TabBar />

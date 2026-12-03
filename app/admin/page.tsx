@@ -13,6 +13,7 @@ import { TRIP_SLUG, type Answer, type Board, type DateWindow, type Status, addDa
 import { describe, when, type ActivityEntry, type FeedbackNote } from "@/lib/activity";
 import { useSettings } from "@/components/Settings";
 import { cupNumbers } from "@/lib/settings";
+import { THEMES } from "@/lib/theme";
 
 type Trip = {
   id: string; name: string; tagline: string; max_golfers: number; locked_window_id: string | null; passcode: string | null;
@@ -191,13 +192,13 @@ export default function Admin() {
   }
 
   if (auth === "checking") {
-    return (<><Backdrop photo="hills" only deep /><div className="loading">One moment…</div></>);
+    return (<><Backdrop photo="scene" only deep /><div className="loading">One moment…</div></>);
   }
 
   if (auth === "signed-out" || auth === "not-admin") {
     return (
       <>
-        <Backdrop photo="hills" only deep />
+        <Backdrop photo="scene" only deep />
         <div className="admin">
           <p className="eyebrow"><Flag />Organizer</p>
           <h1>Sign in</h1>
@@ -361,7 +362,7 @@ export default function Admin() {
         <section id="setup" className="desk-sec">
           <div className="desk-head">
             <h2>Trip setup</h2>
-            <span className="desk-meta">{setup.saved ? "Names, schedule, scorecards, map" : "Still the starter details"}</span>
+            <span className="desk-meta">{setup.saved ? "Names, look, schedule, scorecards, map" : "Still the starter details"}</span>
           </div>
           {!setup.saved && (
             <div className="desk-setup-cta">
@@ -373,6 +374,7 @@ export default function Admin() {
             <ul className="desk-list">
               {[
                 { step: "names", label: "Names", sub: `${SITE.name} · ${SITE.place} ${SITE.year}` },
+                { step: "look", label: "Look", sub: `${THEMES.find((t) => t.id === setup.theme.preset)?.label ?? "Midnight"} colors${setup.theme.accent ? " with your accent" : ""}${setup.theme.logo ? " · your logo" : ""}` },
                 { step: "group", label: "Group & dates", sub: `${trip?.max_golfers ?? "–"} spots · ${windows.length} date option${windows.length === 1 ? "" : "s"}` },
                 { step: "schedule", label: "Schedule", sub: `${setup.rounds.length} rounds · ${cupNumbers(setup.rounds).maxPoints} points to win` },
                 { step: "courses", label: "Scorecards", sub: setup.courses.map((c) => c.name).join(", ") },

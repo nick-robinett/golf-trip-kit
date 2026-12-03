@@ -4,6 +4,7 @@ import "./globals.css";
 import EasterGolfer from "@/components/EasterGolfer";
 import { SettingsProvider } from "@/components/Settings";
 import { fetchSettings } from "@/lib/settings-server";
+import { cssVars, palette } from "@/lib/theme";
 
 const display = Cormorant_Garamond({
   subsets: ["latin"],
@@ -32,12 +33,17 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: { card: "summary_large_image", title, description },
   };
 }
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0c1726", viewportFit: "cover" };
+export async function generateViewport(): Promise<Viewport> {
+  const { theme } = await fetchSettings();
+  return { width: "device-width", initialScale: 1, themeColor: palette(theme).ink, viewportFit: "cover" };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const settings = await fetchSettings();
+  // The trip's colors as CSS variables (see lib/theme.ts), so pages arrive already in its look.
+  const colors = cssVars(palette(settings.theme)) as React.CSSProperties;
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable}`} style={colors}>
       <body>
         <SettingsProvider value={settings}>
           {children}

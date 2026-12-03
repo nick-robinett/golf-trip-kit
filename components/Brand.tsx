@@ -3,17 +3,18 @@
 import { useId } from "react";
 import { useSettings } from "@/components/Settings";
 
-// The site's marks: a flag on a green. Colours are fixed brand values (keep in step with :root in globals.css).
+// The site's marks: a flag on a green, or the trip's own logo once one is uploaded in setup.
+// Colors come from the trip's theme (CSS variables set in app/layout.tsx; see lib/theme.ts).
 // The trip's name (read aloud by screen readers) comes from the trip setup.
 export const BRAND = {
-  ink: "#0c1726",
-  deep: "#17304a",
-  cream: "#f2f5f8",
-  accent: "#7cc6e8",
-  fairway: "#a5d67c",
+  ink: "var(--ink)",
+  deep: "var(--deep)",
+  cream: "var(--cream)",
+  accent: "var(--accent)",
+  fairway: "var(--fairway)",
 };
 
-// Flag in a cup on a rolling green. Shared by the badge, the crest and the generated images.
+// Flag in a cup on a rolling green. Shared by the badge and the crest.
 function Emblem() {
   return (
     <>
@@ -25,14 +26,30 @@ function Emblem() {
   );
 }
 
+// The uploaded logo, fitted inside a circle of radius r at the center.
+function Logo({ src, r, clip }: { src: string; r: number; clip: string }) {
+  const side = r * 2 * 0.86; // a little air inside the ring
+  return (
+    <>
+      <clipPath id={clip}><circle cx="100" cy="100" r={r} /></clipPath>
+      <image href={src} x={100 - side / 2} y={100 - side / 2} width={side} height={side} preserveAspectRatio="xMidYMid meet" clipPath={`url(#${clip})`} />
+    </>
+  );
+}
+
 // Text-free crest for small sizes, where ring lettering would be unreadable.
 export function Badge({ size = 56, className }: { size?: number; className?: string }) {
-  const { site } = useSettings();
+  const { site, theme } = useSettings();
+  const clip = useId().replace(/:/g, "") + "c";
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label={site.name}>
       <circle cx="100" cy="100" r="96" fill={BRAND.deep} stroke={BRAND.accent} strokeWidth="5" />
-      <circle cx="100" cy="100" r="80" fill="none" stroke={BRAND.accent} strokeWidth="1.5" />
-      <g transform="translate(0,-4)"><Emblem /></g>
+      {theme.logo ? <Logo src={theme.logo} r={84} clip={clip} /> : (
+        <>
+          <circle cx="100" cy="100" r="80" fill="none" stroke={BRAND.accent} strokeWidth="1.5" />
+          <g transform="translate(0,-4)"><Emblem /></g>
+        </>
+      )}
     </svg>
   );
 }
@@ -40,7 +57,7 @@ export function Badge({ size = 56, className }: { size?: number; className?: str
 // Full crest with the place and year around the ring.
 export function Crest({ size = 160, venue, year, className }: { size?: number; venue: string; year: string; className?: string }) {
   const id = useId().replace(/:/g, "");
-  const { site } = useSettings();
+  const { site, theme } = useSettings();
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label={`${site.name}, ${venue}, ${year}`}>
       <defs>
@@ -57,7 +74,7 @@ export function Crest({ size = 160, venue, year, className }: { size?: number; v
       </text>
       <circle cx="21" cy="100" r="2.2" fill={BRAND.accent} />
       <circle cx="179" cy="100" r="2.2" fill={BRAND.accent} />
-      <Emblem />
+      {theme.logo ? <Logo src={theme.logo} r={64} clip={`${id}c`} /> : <Emblem />}
     </svg>
   );
 }

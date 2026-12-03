@@ -7,6 +7,7 @@ import { ROUNDS, FLIGHTS, DRAW, type Round } from "@/lib/cup";
 import { COURSES, type Course } from "@/lib/courses";
 import { ORIGIN, PLACES, type Place } from "@/lib/places";
 import { EXAMPLE_LODGING } from "@/lib/lodging";
+import { DEFAULT_THEME, isHex, type Theme } from "@/lib/theme";
 
 export type Site = typeof SITE;
 export type Flight = (typeof FLIGHTS)[number];
@@ -23,6 +24,7 @@ export type TripSettings = {
   origin: Origin;
   places: Place[];
   lodging: Lodging;
+  theme: Theme;
   saved: boolean; // false until the organizer saves anything in setup (the site then invites them to set it up)
 };
 
@@ -35,6 +37,7 @@ export const DEFAULT_SETTINGS: TripSettings = {
   origin: ORIGIN,
   places: PLACES,
   lodging: EXAMPLE_LODGING,
+  theme: DEFAULT_THEME,
   saved: false,
 };
 
@@ -56,8 +59,18 @@ export function mergeSettings(raw: unknown): TripSettings {
     origin: { ...d.origin, ...(isObj(s.origin) ? (s.origin as Partial<Origin>) : {}) },
     places: Array.isArray(s.places) ? (s.places as Place[]) : d.places,
     lodging: { ...d.lodging, ...(isObj(s.lodging) ? (s.lodging as Partial<Lodging>) : {}) },
+    theme: cleanTheme(s.theme),
     saved: Object.keys(s).length > 0,
   };
+}
+
+// Only well-formed values get through: a preset id, a #rrggbb accent, and an image data: URL for the logo.
+function cleanTheme(raw: unknown): Theme {
+  if (!isObj(raw)) return DEFAULT_THEME;
+  const t: Theme = { preset: typeof raw.preset === "string" ? raw.preset : DEFAULT_THEME.preset };
+  if (isHex(raw.accent)) t.accent = raw.accent;
+  if (typeof raw.logo === "string" && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(raw.logo)) t.logo = raw.logo;
+  return t;
 }
 
 // A word at the start of a sentence: "the organizer" -> "The organizer".

@@ -5,25 +5,15 @@ import { useEffect, useRef } from "react";
 import type { Map as MapLibreMap, Marker, StyleSpecification } from "maplibre-gl";
 import type { Category, Place } from "@/lib/places";
 import type { Origin } from "@/lib/settings";
+import { alpha, type mapColors } from "@/lib/theme";
 
 const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 
-// Brand colours for the map.
-const C = {
-  ground: "#142a45",
-  forest: "#172c44",
-  park: "#1b3550",
-  water: "#1c4060",
-  building: "#203a55",
-  golf: "#3f6b2f",
-  cream: "#f2f5f8",
-  accent: "#7cc6e8",
-  fairway: "#a5d67c",
-  ink: "#0c1726",
-};
+// The map's colors come from the trip's theme (lib/theme.ts mapColors).
+type MapColors = ReturnType<typeof mapColors>;
 
 // Recolours the open base map so it matches the site: dark ground, forest, water, light roads.
-function brandStyle(style: StyleSpecification): StyleSpecification {
+function brandStyle(style: StyleSpecification, C: MapColors): StyleSpecification {
   const layers = style.layers
     .filter((l) => !l.id.startsWith("boundary") && !l.id.startsWith("label_country") && l.id !== "label_state")
     .map((l) => {
@@ -42,12 +32,12 @@ function brandStyle(style: StyleSpecification): StyleSpecification {
       else if (id === "landuse_residential") Object.assign(layer.paint, { "fill-color": C.ground, "fill-opacity": 0.4 });
       else if (id === "building") Object.assign(layer.paint, { "fill-color": C.building, "fill-outline-color": C.building });
       else if (id.includes("casing")) color(C.ink);
-      else if (id.startsWith("highway_motorway") || id.startsWith("tunnel_motorway")) color("rgba(124,198,232,0.75)");
-      else if (id.startsWith("highway_major")) color("rgba(242,245,248,0.5)");
-      else if (id.startsWith("highway_minor") || id === "highway_path" || id.startsWith("road")) color(l.type === "fill" ? C.building : "rgba(242,245,248,0.2)");
-      else if (id.startsWith("railway") || id.startsWith("aeroway")) color(l.type === "fill" ? C.building : "rgba(242,245,248,0.25)");
+      else if (id.startsWith("highway_motorway") || id.startsWith("tunnel_motorway")) color(alpha(C.accent, 0.75));
+      else if (id.startsWith("highway_major")) color(alpha(C.cream, 0.5));
+      else if (id.startsWith("highway_minor") || id === "highway_path" || id.startsWith("road")) color(l.type === "fill" ? C.building : alpha(C.cream, 0.2));
+      else if (id.startsWith("railway") || id.startsWith("aeroway")) color(l.type === "fill" ? C.building : alpha(C.cream, 0.25));
       else if (l.type === "symbol") {
-        Object.assign(layer.paint, { "text-color": "rgba(242,245,248,0.78)", "text-halo-color": C.ink, "text-halo-width": 1.4 });
+        Object.assign(layer.paint, { "text-color": alpha(C.cream, 0.78), "text-halo-color": C.ink, "text-halo-width": 1.4 });
       }
       return layer;
     });
@@ -79,12 +69,14 @@ function pinElement(p: Place, selected: boolean) {
 
 export default function AreaMap({
   origin: ORIGIN,
+  colors,
   places,
   selected,
   onSelect,
   focus,
 }: {
   origin: Origin; // the house: drive times start here
+  colors: MapColors;
   places: Place[];
   selected: string | null;
   onSelect: (name: string) => void;
@@ -103,7 +95,7 @@ export default function AreaMap({
       const maplibre = await import("maplibre-gl");
       // The worker is served from /public (copied on install) because the bundler can't resolve it.
       maplibre.setWorkerUrl("/maplibre-gl-worker.mjs");
-      const style = brandStyle(await (await fetch(STYLE_URL)).json());
+      const style = brandStyle(await (await fetch(STYLE_URL)).json(), colors);
       if (cancelled || !box.current) return;
       lib.current = maplibre;
       map.current = new maplibre.Map({

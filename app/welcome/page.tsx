@@ -15,7 +15,7 @@ import { useSettings } from "@/components/Settings";
 type Step = "name" | "dates" | "done";
 
 const STEPS: Step[] = ["name", "dates", "done"];
-const SCENE: Record<Step, Photo> = { name: "hills", dates: "tee", done: "hills" };
+const SCENE: Record<Step, Photo> = { name: "scene", dates: "tee", done: "scene" };
 const NEXT_ANSWER: Record<Answer, Answer> = { no: "yes", yes: "maybe", maybe: "no" };
 const ANSWER_LABEL: Record<Answer, string> = { yes: "Can go", maybe: "Maybe", no: "Can't" };
 const RSVP_LABEL: Record<Answer, string> = { yes: "I’m in", maybe: "Maybe", no: "Can’t make it" };
@@ -72,7 +72,7 @@ export default function Welcome() {
   if (!board) {
     return (
       <>
-        <Backdrop photo="hills" deep />
+        <Backdrop photo="scene" deep />
         <div className="loading">{failed ? "Couldn't load the trip. Check your connection." : "One moment…"}</div>
       </>
     );
@@ -363,11 +363,7 @@ export default function Welcome() {
           </div>
         )}
 
-        <p className="credit">
-          {SCENE[step] === "hills"
-            ? "Photo: Larry D. Moore, CC BY 4.0, via Wikimedia Commons."
-            : "Photo: Brandonrush, CC0, via Wikimedia Commons."}
-        </p>
+        {SCENE[step] === "tee" && <p className="credit">Photo: Brandonrush, CC0, via Wikimedia Commons.</p>}
       </div>
     </>
   );

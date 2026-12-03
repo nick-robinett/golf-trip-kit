@@ -12,7 +12,7 @@ export default function Gate({ onEnter }: { onEnter: (code: string) => Promise<b
 
   return (
     <>
-      <Backdrop photo="hills" only deep />
+      <Backdrop photo="scene" only deep />
       <div className="flow">
         <form
           className="scene"
@@ -47,7 +47,6 @@ export default function Gate({ onEnter }: { onEnter: (code: string) => Promise<b
             <div className="nav"><button className="btn" type="submit" disabled={busy}>{busy ? "Checking…" : "Enter"}</button></div>
           </div>
         </form>
-        <p className="credit">Photo: Larry D. Moore, CC BY 4.0, via Wikimedia Commons.</p>
       </div>
     </>
   );
