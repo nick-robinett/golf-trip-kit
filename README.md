@@ -20,17 +20,35 @@ deposit and fills in a golfer profile. You run it all from the Trip desk.
 
 ## Set it up
 
-A one-click deploy is on the way. For now it takes about 20 minutes and no coding:
+About 10 minutes, no coding. You'll need free accounts at [GitHub](https://github.com), [Vercel](https://vercel.com) and [Supabase](https://supabase.com) (you can sign up for the last two during step 1).
 
-1. **Database (free):** create a project at [supabase.com](https://supabase.com). In its SQL Editor, run all of
-   `supabase/schema.sql`, then run `supabase/seed.sql` (it makes your trip; you'll change the details in step 4).
-2. **Host it (free):** import this repo at [vercel.com](https://vercel.com), and add two environment variables
-   from Supabase → Project Settings → API: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_KEY` (the publishable key).
-3. **Let sign-in links work:** in Supabase → Authentication → URL Configuration, set the Site URL to your site's
-   address and add `https://your-site-address/**` under Redirect URLs.
-4. **Set it up:** open `/setup` on your new site and sign in with your email. The first person to sign in becomes
-   the organizer. A few short steps fill in the trip's name, colors and logo, dates, schedule, scorecards, map and lodging.
-   Then join at `/welcome` like everyone else, and send the link to the group.
+1. **Deploy:** tap the button, and follow Vercel's steps. It copies this kit to your GitHub, makes a free Supabase
+   database for it, and puts the site online. The first build sets up the database for you.
+
+   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fnick-robinett%2Fgolf-trip-kit&project-name=golf-trip&repository-name=golf-trip&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%7D%5D)
+
+2. **Let sign-in links work:** in Supabase, open your new project → Authentication → URL Configuration. Set the
+   Site URL to your site's address (for example `https://golf-trip.vercel.app`), and add `https://golf-trip.vercel.app/**`
+   under Redirect URLs (with your address).
+3. **Set it up:** open `/setup` on your site and sign in with your email. The first person to sign in becomes the
+   organizer, so do this right away. A few short steps fill in the trip's name, colors and logo, dates, schedule,
+   scorecards, map and lodging. Then join at `/welcome` like everyone else, and send the link to the group.
+
+Want to change the code later? It's in your own GitHub copy, and every change you push goes live on its own.
+
+### Setting it up by hand
+
+If you'd rather not use the button: make a Supabase project and run all of `supabase/schema.sql`, then
+`supabase/seed.sql`, in its SQL Editor. Import your copy of this repo at Vercel, and add two environment variables from
+Supabase → Project Settings → API: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Then do
+steps 2 and 3 above.
+
+### How the database gets set up
+
+Each build runs `scripts/setup-db.mjs` first. If the database is empty, it creates the tables and your trip from the
+`supabase/` files. If the trip is already there, it does nothing, so your data is never touched. It uses
+`POSTGRES_URL_NON_POOLING`, which the Supabase integration adds; without it, it skips. If setup fails, the build
+still finishes and the log says why; redeploy to try again.
 
 ### Make it yours (optional)
 
@@ -60,7 +78,7 @@ npm install
 npm run dev
 ```
 
-Put your two Supabase values in `.env.local` first (same names as above), then open http://localhost:3000.
+Put your two Supabase values in `.env.local` first (`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`), then open http://localhost:3000.
 `.env*` files are git-ignored. Never commit keys.
 
 `node scripts/check-schema.mjs` (after `npm i --no-save @electric-sql/pglite@0.2.17`) rebuilds the database from the

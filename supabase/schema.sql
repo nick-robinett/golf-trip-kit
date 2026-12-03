@@ -2,7 +2,7 @@
 -- Built from the original trip app (schema "public" only; no guest data).
 -- Needs Postgres 17 or later (the Supabase default).
 -- To rebuild: run this whole file once in a NEW Supabase project (SQL Editor), then supabase/seed.sql.
--- See docs/NEW-TRIP.md for the full checklist.
+-- With the one-click deploy, scripts/setup-db.mjs runs both files for you on the first build (see README).
 
 set check_function_bodies = off;
 
