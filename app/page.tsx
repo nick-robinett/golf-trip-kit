@@ -265,6 +265,13 @@ export default function Home() {
       </header>
 
       <main className="wrap">
+        {!settings.saved && (
+          // A brand-new site: until the organizer saves their setup, point them to it.
+          <div className="panel setup-banner">
+            <p><b>New site.</b> Running this trip? Make it yours in a few short steps.</p>
+            <Link className="btn small" href="/setup">Set it up</Link>
+          </div>
+        )}
         {/* Above the fold on a phone: the trip details (header), Road to the first tee, then the organizer's announcement. */}
         {locked && (
           <div id="road">

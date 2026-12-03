@@ -15,24 +15,28 @@ deposit and fills in a golfer profile. You run it all from the Trip desk.
 | Area map | `/green-book` | Courses, food, supplies and airports, with drive times from the house |
 | Lodging | `/lodging` | Where you're staying, with directions once it's booked |
 | Profile | `/profile` | Handicap, travel plans and shirt size for each golfer |
+| Trip setup | `/setup` | Organizer: a few short steps for the trip's names, dates, schedule, scorecards, map and lodging |
 | Trip desk | `/admin` | Organizer dashboard: golfers, dates, deposits, costs, teams, suggestions and an activity log |
 
 ## Set it up
 
-A one-click setup with a form is on the way. For now it takes about 20 minutes and no coding:
+A one-click deploy is on the way. For now it takes about 20 minutes and no coding:
 
 1. **Database (free):** create a project at [supabase.com](https://supabase.com). In its SQL Editor, run all of
-   `supabase/schema.sql`, then edit and run `supabase/seed.sql` (trip name, headcount, candidate weekends).
-   Under Authentication → URL Configuration, set the Site URL to your site's address.
-2. **Name it:** edit `lib/site.ts`: the trip's name, where you're going, the year and your first name.
-3. **Host it (free):** import this repo at [vercel.com](https://vercel.com), and add two environment variables
+   `supabase/schema.sql`, then run `supabase/seed.sql` (it makes your trip; you'll change the details in step 4).
+2. **Host it (free):** import this repo at [vercel.com](https://vercel.com), and add two environment variables
    from Supabase → Project Settings → API: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_KEY` (the publishable key).
-4. **Sign in:** open `/admin` on your new site and sign in with your email. The first person to sign in becomes
-   the organizer. Then join at `/welcome` like everyone else, and send the link to the group.
+3. **Let sign-in links work:** in Supabase → Authentication → URL Configuration, set the Site URL to your site's
+   address and add `https://your-site-address/**` under Redirect URLs.
+4. **Set it up:** open `/setup` on your new site and sign in with your email. The first person to sign in becomes
+   the organizer. A few short steps fill in the trip's name, dates, schedule, scorecards, map and lodging.
+   Then join at `/welcome` like everyone else, and send the link to the group.
 
 ### Make it yours (optional)
 
-The trip's names and plan are saved in the database (the `settings` column on your trip), so every page reads them from there. Until you save your own, the site uses the starting values in these files. A setup form is on the way; for now you can edit the files, or save JSON to `trips.settings` in Supabase (only the parts you change; pages pick it up within a minute).
+Everything in Trip setup (`/setup`) can be changed later from the Trip desk, and the site updates as soon as you save.
+It's stored in the database (the `settings` column on your trip). Until you save a part, the site uses the starting
+values in these files, so a brand-new site works before setup:
 
 | What | Settings key | Starting values |
 | --- | --- | --- |
@@ -45,7 +49,7 @@ The trip's names and plan are saved in the database (the `settings` column on yo
 | Colors | | `:root` in `app/globals.css` and `BRAND` in `components/Brand.tsx` |
 | Background photos | | `public/photos/` |
 
-Costs, the deposit and its due date, the house once booked, announcements, captains and teams are all set on the Trip desk.
+Costs, the deposit and its due date, the house once booked, announcements, captains, teams and an optional passcode are all set on the Trip desk.
 
 ## Run it on your computer
 
@@ -69,7 +73,7 @@ MapLibre GL with OpenFreeMap tiles, and Vercel for hosting.
 
 ## Credits
 
-Photos via Wikimedia Commons (Larry D. Moore, CC BY 4.0; Brandonrush, CC0). Map data © OpenStreetMap contributors.
+Photos via Wikimedia Commons (Larry D. Moore, CC BY 4.0; Brandonrush, CC0). Map data and address search (Nominatim) © OpenStreetMap contributors.
 
 ## License
 

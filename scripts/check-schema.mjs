@@ -61,4 +61,27 @@ const saved = (await q("select public.get_settings('golf-trip') s"))[0].s;
 console.log("get_settings (saved):", saved?.site?.name ?? JSON.stringify(saved));
 if (saved?.site?.name !== "Test Classic" || !refused || logged?.setup !== "updated") { console.log("FAIL settings"); process.exit(1); }
 await db.exec("reset role");
+// The setup wizard saves the way the app does: signed in (authenticated), through row security.
+// The organizer can save settings, headcount and dates; a signed-in stranger and a guest change nothing.
+const wizard = async (uid) => {
+  await q("select set_config('test.uid', $1, false)", [uid]);
+  await db.exec("set role authenticated");
+  let n = 0;
+  try {
+    n = (await db.query(`update public.trips set settings = settings || '{"lodging":{"name":"Wizard Lodge"}}', max_golfers = 10 where slug = 'golf-trip' returning id`)).rows.length;
+    await db.query("insert into public.date_windows (trip_id, start_date, end_date) select id, '2027-06-03', '2027-06-06' from public.trips where slug = 'golf-trip'");
+  } catch { /* refused */ }
+  await db.exec("reset role");
+  return n;
+};
+const stranger = "00000000-0000-0000-0000-0000000000b2";
+await q("insert into auth.users (id) values ($1)", [stranger]);
+console.log("wizard save as organizer:", (await wizard(org)) === 1 ? "saved" : "FAILED");
+console.log("wizard save as someone else:", (await wizard(stranger)) === 0 ? "nothing changed" : "CHANGED (bad)");
+await q("select set_config('test.uid', '', false)");
+const after = (await q("select settings->'lodging'->>'name' lodge, settings->'site'->>'name' site, max_golfers, (select count(*) from public.date_windows w where w.trip_id = t.id) windows from public.trips t where slug = 'golf-trip'"))[0];
+console.log("after the wizard:", JSON.stringify(after));
+let anonBlocked = false; try { await db.exec("set role anon"); await db.query("update public.trips set settings = '{}'"); } catch { anonBlocked = true; } finally { await db.exec("reset role"); }
+console.log("guest editing the trip:", anonBlocked ? "blocked" : "ALLOWED (bad)");
+if (after.lodge !== "Wizard Lodge" || after.site !== "Test Classic" || after.max_golfers !== 10 || Number(after.windows) !== 4 || !anonBlocked) { console.log("FAIL wizard"); process.exit(1); }
 console.log("activity_log rows:", await count("select count(*) from public.activity_log"));

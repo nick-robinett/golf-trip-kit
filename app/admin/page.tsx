@@ -12,6 +12,7 @@ import { costShare, dollarRange, dollars, type CostLine, type House } from "@/li
 import { TRIP_SLUG, type Answer, type Board, type DateWindow, type Status, addDays, rankWindows, shortName, windowDays, windowLabel } from "@/lib/board";
 import { describe, when, type ActivityEntry, type FeedbackNote } from "@/lib/activity";
 import { useSettings } from "@/components/Settings";
+import { cupNumbers } from "@/lib/settings";
 
 type Trip = {
   id: string; name: string; tagline: string; max_golfers: number; locked_window_id: string | null; passcode: string | null;
@@ -35,7 +36,8 @@ const colHead = (w: DateWindow): [string, string] => {
 type Auth = "checking" | "signed-out" | "not-admin" | "admin";
 
 export default function Admin() {
-  const { site: SITE } = useSettings();
+  const setup = useSettings();
+  const { site: SITE } = setup;
   const [auth, setAuth] = useState<Auth>("checking");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -355,6 +357,39 @@ export default function Admin() {
             <b className="time">{lastActivity ? when(lastActivity.created_at) : "—"}</b>
           </a>
         </div>
+
+        <section id="setup" className="desk-sec">
+          <div className="desk-head">
+            <h2>Trip setup</h2>
+            <span className="desk-meta">{setup.saved ? "Names, schedule, scorecards, map" : "Still the starter details"}</span>
+          </div>
+          {!setup.saved && (
+            <div className="desk-setup-cta">
+              <p>Your site still shows the starter names and plan. A few short steps make it yours.</p>
+              <Link className="desk-btn solid" href="/setup">Set up your trip</Link>
+            </div>
+          )}
+          {setup.saved && (
+            <ul className="desk-list">
+              {[
+                { step: "names", label: "Names", sub: `${SITE.name} · ${SITE.place} ${SITE.year}` },
+                { step: "group", label: "Group & dates", sub: `${trip?.max_golfers ?? "–"} spots · ${windows.length} date option${windows.length === 1 ? "" : "s"}` },
+                { step: "schedule", label: "Schedule", sub: `${setup.rounds.length} rounds · ${cupNumbers(setup.rounds).maxPoints} points to win` },
+                { step: "courses", label: "Scorecards", sub: setup.courses.map((c) => c.name).join(", ") },
+                { step: "map", label: "Map", sub: `${setup.places.length} pin${setup.places.length === 1 ? "" : "s"} around ${setup.origin.name.toLowerCase()}` },
+                { step: "lodging", label: "Lodging example", sub: setup.lodging.name },
+              ].map((r) => (
+                <li key={r.step} className="desk-row">
+                  <div className="desk-row-top">
+                    <span className="desk-name">{r.label}</span>
+                    <Link className="desk-link" href={`/setup?step=${r.step}`}>Edit</Link>
+                  </div>
+                  <p className="desk-sub muted">{r.sub}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section id="announce" className="desk-sec">
           <div className="desk-head">
@@ -921,27 +956,17 @@ export default function Admin() {
         </section>
 
         <details className="desk-sec desk-settings" id="settings">
-          <summary className="desk-head"><h2>Settings</h2><span className="desk-meta">Name, field size, passcode</span></summary>
+          <summary className="desk-head"><h2>Passcode</h2><span className="desk-meta">{settings.passcode ? "On" : "Off"}</span></summary>
           <form
             className="desk-form"
             onSubmit={(e) => {
               e.preventDefault();
-              const max = Number(settings.max);
-              if (!settings.name.trim()) { setError("Enter a trip name."); return; }
-              const min = Number(settings.min);
-              if (!Number.isInteger(max) || max < 1 || max > 40) { setError("Field size must be a whole number from 1 to 40."); return; }
-              if (!Number.isInteger(min) || min < 1 || min > max) { setError("Minimum headcount must be a whole number from 1 to the field size."); return; }
-              run(supabase.from("trips").update({ name: settings.name.trim(), tagline: settings.tagline.trim(), max_golfers: max, min_golfers: min, passcode: settings.passcode.trim() || null }).eq("id", trip!.id), "Settings saved");
+              run(supabase.from("trips").update({ passcode: settings.passcode.trim() || null }).eq("id", trip!.id), settings.passcode.trim() ? "Passcode saved" : "Passcode turned off");
             }}
           >
-            <label>Trip name<input className="desk-input" value={settings.name} onChange={(e) => setSettings({ ...settings, name: e.target.value })} maxLength={80} /></label>
-            <label>Line above the name<input className="desk-input" value={settings.tagline} onChange={(e) => setSettings({ ...settings, tagline: e.target.value })} maxLength={80} /></label>
-            <div className="desk-form-row">
-              <label>Field size<input className="desk-input" type="number" min={1} max={40} step={1} value={settings.max} onChange={(e) => setSettings({ ...settings, max: e.target.value })} /></label>
-              <label>Minimum to go<input className="desk-input" type="number" min={1} max={40} step={1} value={settings.min} onChange={(e) => setSettings({ ...settings, min: e.target.value })} /></label>
-              <label>Passcode<input className="desk-input" value={settings.passcode} placeholder="None" onChange={(e) => setSettings({ ...settings, passcode: e.target.value })} maxLength={40} autoCapitalize="none" autoComplete="off" /></label>
-            </div>
-            <button className="desk-btn solid" type="submit">Save settings</button>
+            <p className="desk-sub muted">Optional. With a passcode, people need it to open the trip. Names, spots and dates are in <Link href="/setup">Trip setup</Link>.</p>
+            <label>Passcode<input className="desk-input" value={settings.passcode} placeholder="None" onChange={(e) => setSettings({ ...settings, passcode: e.target.value })} maxLength={40} autoCapitalize="none" autoComplete="off" /></label>
+            <button className="desk-btn solid" type="submit">Save passcode</button>
           </form>
         </details>
       </main>

@@ -212,7 +212,7 @@ export default function LodgingPage() {
               {isBooked && extra.address && (
                 <a className="btn small" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(extra.address)}`} target="_blank" rel="noopener noreferrer">Directions</a>
               )}
-              <a className="btn small ghost" href={house.link.href} target="_blank" rel="noopener noreferrer">{house.link.label}</a>
+              {house.link.href && <a className="btn small ghost" href={house.link.href} target="_blank" rel="noopener noreferrer">{house.link.label}</a>}
             </div>
           </div>
         </article>

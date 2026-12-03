@@ -1,5 +1,5 @@
 -- Starter data for your trip. Run once, after supabase/schema.sql, in the Supabase SQL Editor.
--- Edit the values marked EDIT first. Everything else (costs, deposit, the house, the announcement,
+-- The values marked EDIT can stay as they are: Trip setup (/setup) changes the name and headcount, and adds or removes dates. Everything else (costs, deposit, the house, the announcement,
 -- captains and teams) is set later on the Trip desk at /admin.
 --
 -- The slug must match TRIP_SLUG in lib/board.ts (that's how the app finds its trip).

@@ -1,0 +1,131 @@
+"use client";
+
+import { useState } from "react";
+import { Num, StepFoot, Text, move } from "@/components/setup/parts";
+import { TrashIcon } from "@/components/DeskIcons";
+import { WEEKDAYS, blankRound } from "@/lib/setup";
+import { dayName } from "@/lib/settings";
+import type { Round } from "@/lib/cup";
+import type { StepProps } from "@/components/setup/types";
+
+// Step 3: the rounds, the team draw and the flights. Team points and the individual title are worked out
+// from these on The Cup tab.
+export default function ScheduleStep({ s, save, next, saving, fail }: StepProps) {
+  const [rounds, setRounds] = useState<Round[]>(s.rounds);
+  const [draw, setDraw] = useState(s.draw);
+  const [flights, setFlights] = useState(s.flights);
+  const [open, setOpen] = useState<string | null>(null);
+
+  const edit = (i: number, patch: Partial<Round>) => setRounds(rounds.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const counts = (r: Round, kind: "team" | "individual", on: boolean): Round["counts"] =>
+    on ? [...new Set([...r.counts, kind])] : r.counts.filter((c) => c !== kind);
+  const courseNames = s.courses.map((c) => c.name);
+
+  const submit = async () => {
+    const clean = rounds.map((r) => ({ ...r, title: r.title.trim(), when: r.when.trim(), format: r.format.trim(), course: r.course.trim() || "Course to be confirmed" }));
+    if (!clean.length) return fail("Add at least one round.");
+    if (clean.some((r) => !r.title)) return fail("Give each round a name.");
+    if (clean.some((r) => r.points.some((p) => !Number.isFinite(p) || p < 0) || r.points[1] > r.points[0] || r.points[2] > r.points[1])) {
+      return fail("Points go 1st ≥ 2nd ≥ 3rd, none below zero.");
+    }
+    if (!draw.title.trim()) return fail("Give the team draw a name.");
+    if (flights.some((f) => !f.label.trim())) return fail("Give each flight a name.");
+    if (await save({ rounds: clean, draw: { ...draw, title: draw.title.trim() }, flights })) next();
+  };
+
+  return (
+    <>
+      <p className="setup-lede">The rounds, in order. Tap one to change it. Rounds that pay points count for the team trophy.</p>
+      <datalist id="setup-courses">{courseNames.map((n) => <option key={n} value={n} />)}</datalist>
+      <ul className="setup-list">
+        {rounds.map((r, i) => {
+          const pays = r.points[0] > 0;
+          return (
+            <li key={r.id} className="setup-card">
+              <button type="button" className="setup-card-head" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
+                <span className="setup-card-chip">{r.day}</span>
+                <span className="setup-card-title">{r.title || "New round"}<small>{r.holes} holes · {r.when}{pays ? ` · ${r.points.join("·")} pts` : " · for fun"}</small></span>
+                <span className="setup-card-open" aria-hidden="true">{open === r.id ? "–" : "+"}</span>
+              </button>
+              {open === r.id && (
+                <div className="desk-form setup-card-body">
+                  <Text label="Name" value={r.title} onChange={(v) => edit(i, { title: v })} placeholder="e.g. Opening round" max={40} />
+                  <div className="desk-form-row three">
+                    <label>Day
+                      <select className="desk-select" value={r.day} onChange={(e) => edit(i, { day: e.target.value })}>
+                        {WEEKDAYS.map((d) => <option key={d} value={d}>{dayName(d)}</option>)}
+                      </select>
+                    </label>
+                    <Text label="Time" value={r.when} onChange={(v) => edit(i, { when: v })} placeholder="Morning" max={30} />
+                    <label>Holes
+                      <select className="desk-select" value={r.holes} onChange={(e) => edit(i, { holes: Number(e.target.value) })}>
+                        <option value={9}>9</option><option value={18}>18</option>
+                      </select>
+                    </label>
+                  </div>
+                  <Text label="Format" value={r.format} onChange={(v) => edit(i, { format: v })} placeholder="e.g. Stroke play + 4-person best ball" max={60} />
+                  <label>Course
+                    <input className="desk-input" list="setup-courses" value={r.course} maxLength={60} onChange={(e) => edit(i, { course: e.target.value })} placeholder="Course to be confirmed" />
+                  </label>
+                  <label className="setup-check"><input type="checkbox" checked={pays} onChange={(e) => edit(i, { points: e.target.checked ? [6, 4, 2] : [0, 0, 0], counts: counts(r, "team", e.target.checked) })} /> Pays team points</label>
+                  {pays && (
+                    <div className="desk-form-row three">
+                      <Num label="1st" value={r.points[0]} onChange={(v) => edit(i, { points: [v, r.points[1], r.points[2]] })} min={0} max={99} />
+                      <Num label="2nd" value={r.points[1]} onChange={(v) => edit(i, { points: [r.points[0], v, r.points[2]] })} min={0} max={99} />
+                      <Num label="3rd" value={r.points[2]} onChange={(v) => edit(i, { points: [r.points[0], r.points[1], v] })} min={0} max={99} />
+                    </div>
+                  )}
+                  <label className="setup-check"><input type="checkbox" checked={r.counts.includes("individual")} onChange={(e) => edit(i, { counts: counts(r, "individual", e.target.checked) })} /> Counts for the individual title</label>
+                  <label className="setup-check"><input type="radio" name="title-round" checked={!!r.titleRound} onChange={() => setRounds(rounds.map((x, j) => ({ ...x, titleRound: j === i })))} /> Flights play this round (it&apos;s highlighted)</label>
+                  <details className="desk-details">
+                    <summary>More details</summary>
+                    <div className="desk-form setup-flat">
+                      <Text label="About the course" value={r.courseNote} onChange={(v) => edit(i, { courseNote: v })} placeholder="e.g. Save the best course for last · 20 min" max={100} />
+                      <Text label="Who plays together" value={r.groups} onChange={(v) => edit(i, { groups: v })} placeholder="e.g. Your team, all four together" max={80} />
+                      <Text label="Handicap" value={r.allowance} onChange={(v) => edit(i, { allowance: v })} placeholder="e.g. Full course handicap" max={100} />
+                      <Text label="Team score" value={r.teamScore} onChange={(v) => edit(i, { teamScore: v })} placeholder="e.g. Best net score from your four on each hole" max={100} />
+                    </div>
+                  </details>
+                  <div className="desk-actions">
+                    <button type="button" className="desk-btn" disabled={i === 0} onClick={() => setRounds(move(rounds, i, -1))}>Move up</button>
+                    <button type="button" className="desk-btn" disabled={i === rounds.length - 1} onClick={() => setRounds(move(rounds, i, 1))}>Move down</button>
+                    <button type="button" className="desk-btn danger" onClick={() => { setRounds(rounds.filter((_, j) => j !== i)); setOpen(null); }}><TrashIcon /> Remove</button>
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="desk-btn wide" onClick={() => { const r = blankRound(rounds.map((x) => x.id)); setRounds([...rounds, r]); setOpen(r.id); }}>Add a round</button>
+
+      <h3 className="setup-sub">The team draw</h3>
+      <div className="desk-form">
+        <div className="desk-form-row">
+          <label>Day
+            <select className="desk-select" value={draw.day} onChange={(e) => setDraw({ ...draw, day: e.target.value })}>
+              {WEEKDAYS.map((d) => <option key={d} value={d}>{dayName(d)}</option>)}
+            </select>
+          </label>
+          <Text label="When" value={draw.when} onChange={(v) => setDraw({ ...draw, when: v })} placeholder="Night · at the house" max={40} />
+        </div>
+        <Text label="Name" value={draw.title} onChange={(v) => setDraw({ ...draw, title: v })} placeholder="The team draw" max={40} />
+        <label>How it works<textarea className="desk-input desk-textarea" rows={3} maxLength={300} value={draw.note} onChange={(e) => setDraw({ ...draw, note: e.target.value })} /></label>
+      </div>
+
+      <details className="desk-details">
+        <summary>Flights for the individual title</summary>
+        <div className="desk-form">
+          {flights.map((f, i) => (
+            <div key={f.id} className="desk-form-row three">
+              <Text label={`Flight ${f.id}`} value={f.label} onChange={(v) => setFlights(flights.map((x, j) => (j === i ? { ...x, label: v } : x)))} max={20} />
+              <Text label="Who" value={f.who} onChange={(v) => setFlights(flights.map((x, j) => (j === i ? { ...x, who: v } : x)))} max={40} />
+              <Text label="Tees off" value={f.tee} onChange={(v) => setFlights(flights.map((x, j) => (j === i ? { ...x, tee: v } : x)))} max={20} />
+            </div>
+          ))}
+        </div>
+      </details>
+      <StepFoot onSave={submit} onSkip={next} saving={saving} />
+    </>
+  );
+}

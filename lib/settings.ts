@@ -23,6 +23,7 @@ export type TripSettings = {
   origin: Origin;
   places: Place[];
   lodging: Lodging;
+  saved: boolean; // false until the organizer saves anything in setup (the site then invites them to set it up)
 };
 
 export const DEFAULT_SETTINGS: TripSettings = {
@@ -34,6 +35,7 @@ export const DEFAULT_SETTINGS: TripSettings = {
   origin: ORIGIN,
   places: PLACES,
   lodging: EXAMPLE_LODGING,
+  saved: false,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -54,6 +56,7 @@ export function mergeSettings(raw: unknown): TripSettings {
     origin: { ...d.origin, ...(isObj(s.origin) ? (s.origin as Partial<Origin>) : {}) },
     places: Array.isArray(s.places) ? (s.places as Place[]) : d.places,
     lodging: { ...d.lodging, ...(isObj(s.lodging) ? (s.lodging as Partial<Lodging>) : {}) },
+    saved: Object.keys(s).length > 0,
   };
 }
 
