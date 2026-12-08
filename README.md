@@ -27,11 +27,8 @@ About 10 minutes, no coding. You'll need free accounts at [GitHub](https://githu
 
    [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fnick-robinett%2Fgolf-trip-kit&project-name=golf-trip&repository-name=golf-trip&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%7D%5D)
 
-2. **Let sign-in links work:** in Supabase, open your new project → Authentication → URL Configuration. Set the
-   Site URL to your site's address (for example `https://golf-trip.vercel.app`), and add `https://golf-trip.vercel.app/**`
-   under Redirect URLs (with your address).
-3. **Set it up:** open `/setup` on your site and sign in with your email. The first person to sign in becomes the
-   organizer, so do this right away. A few short steps fill in the trip's name, colors and logo, dates, schedule,
+2. **Set it up:** open `/setup` on your site and make your organizer login (an email and a password). The first
+   person to do this runs the trip, so do it right away. A few short steps fill in the trip's name, colors and logo, dates, schedule,
    scorecards, map and lodging. Then join at `/welcome` like everyone else, and send the link to the group.
 
 Want to change the code later? It's in your own GitHub copy, and every change you push goes live on its own.
@@ -40,8 +37,15 @@ Want to change the code later? It's in your own GitHub copy, and every change yo
 
 If you'd rather not use the button: make a Supabase project and run all of `supabase/schema.sql`, then
 `supabase/seed.sql`, in its SQL Editor. Import your copy of this repo at Vercel, and add two environment variables from
-Supabase → Project Settings → API: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Then do
-steps 2 and 3 above.
+Supabase → Project Settings → API Keys: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and
+`SUPABASE_SECRET_KEY` (the secret key only ever stays on the server; it's what makes your organizer login). Then do
+step 2 above.
+
+### Forgot your password?
+
+On the sign-in page, tap "Email me a sign-in link instead". For that email link to come back to your site, Supabase
+needs your site's address once: in Supabase → Authentication → URL Configuration, set the Site URL to your site
+(for example `https://golf-trip.vercel.app`).
 
 ### How the database gets set up
 

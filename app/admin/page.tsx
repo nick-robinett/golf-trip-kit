@@ -14,6 +14,7 @@ import { describe, when, type ActivityEntry, type FeedbackNote } from "@/lib/act
 import { useSettings } from "@/components/Settings";
 import { cupNumbers } from "@/lib/settings";
 import { THEMES } from "@/lib/theme";
+import { SignIn } from "@/components/setup/parts";
 
 type Trip = {
   id: string; name: string; tagline: string; max_golfers: number; locked_window_id: string | null; passcode: string | null;
@@ -40,8 +41,6 @@ export default function Admin() {
   const setup = useSettings();
   const { site: SITE } = setup;
   const [auth, setAuth] = useState<Auth>("checking");
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
 
@@ -167,21 +166,6 @@ export default function Admin() {
     load();
   }
 
-  async function sendLink(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    if (!email.trim()) {
-      setError("Enter your email address.");
-      return;
-    }
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: `${window.location.origin}/admin` },
-    });
-    if (error) setError(error.message);
-    else setSent(true);
-  }
-
   async function copy(text: string, done: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -195,35 +179,7 @@ export default function Admin() {
     return (<><Backdrop photo="scene" only deep /><div className="loading">One moment…</div></>);
   }
 
-  if (auth === "signed-out" || auth === "not-admin") {
-    return (
-      <>
-        <Backdrop photo="scene" only deep />
-        <div className="admin">
-          <p className="eyebrow"><Flag />Organizer</p>
-          <h1>Sign in</h1>
-          {auth === "not-admin" ? (
-            <>
-              <p className="note">This account isn't the trip organizer.</p>
-              <div className="nav"><button className="btn ghost" onClick={() => supabase.auth.signOut({ scope: "local" })}>Sign out</button></div>
-            </>
-          ) : sent ? (
-            <p className="note">Check your email for the sign-in link, then open it on this device.</p>
-          ) : (
-            <form className="form panel" onSubmit={sendLink}>
-              <label>
-                Email
-                <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" />
-              </label>
-              <button className="btn small" type="submit">Email me a sign-in link</button>
-            </form>
-          )}
-          {error && <p className="error">{error}</p>}
-          <p className="note" style={{ marginTop: 24 }}><Link href="/">Back to the trip</Link></p>
-        </div>
-      </>
-    );
-  }
+  if (auth === "signed-out" || auth === "not-admin") return <SignIn auth={auth} back="/admin" title="Sign in" />;
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const counts = new Map((board ? rankWindows(board) : []).map((r) => [r.window.id, r]));

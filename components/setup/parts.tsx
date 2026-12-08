@@ -28,41 +28,97 @@ export function useOrganizer(skip: boolean) {
   return auth;
 }
 
-export function SignIn({ auth, back }: { auth: Auth; back: string }) {
+// How the organizer gets in. On a new site (no organizer yet) they make a login with a password right here;
+// after that they sign in with it. Email links are the fallback (forgot the password, or a hand setup without
+// the secret key), and only work once Supabase knows the site's address (README).
+type Mode = "loading" | "create" | "password" | "link";
+
+export function SignIn({ auth, back, title = "Set up your trip" }: { auth: Auth; back: string; title?: string }) {
+  const [mode, setMode] = useState<Mode>("loading");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const send = async (e: React.FormEvent) => {
+
+  useEffect(() => {
+    fetch("/api/organizer", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { create: boolean; organizer: boolean | null }) => setMode(!d.create ? "link" : d.organizer ? "password" : "create"))
+      .catch(() => setMode("link"));
+  }, []);
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (!email.trim()) { setError("Enter your email address."); return; }
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${window.location.origin}${back}` } });
-    if (error) setError(error.message);
-    else setSent(true);
+    const addr = email.trim();
+    if (!addr) { setError("Enter your email address."); return; }
+    setBusy(true);
+    try {
+      if (mode === "link") {
+        const { error } = await supabase.auth.signInWithOtp({ email: addr, options: { emailRedirectTo: `${window.location.origin}${back}` } });
+        if (error) setError(error.message); else setSent(true);
+        return;
+      }
+      if (password.length < 8) { setError("Use at least 8 characters for the password."); return; }
+      if (mode === "create") {
+        const res = await fetch("/api/organizer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: addr, password }) });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setError(out.error ?? "Couldn't make the login. Try again.");
+          if (res.status === 409) setMode("password");
+          return;
+        }
+      }
+      const { error } = await supabase.auth.signInWithPassword({ email: addr, password });
+      if (error) setError(mode === "create" ? error.message : "That email and password don't match.");
+      // Signed in: useOrganizer hears it, claims the trip if nobody has, and the page opens.
+    } finally {
+      setBusy(false);
+    }
   };
+
   return (
     <>
       <Backdrop photo="scene" only deep />
       <div className="admin">
         <p className="eyebrow"><Flag />Organizer</p>
-        <h1>Set up your trip</h1>
+        <h1>{mode === "create" ? "Set up your trip" : title}</h1>
         {auth === "not-admin" ? (
           <>
             <p className="note">This account isn&apos;t the trip organizer.</p>
             <div className="nav"><button className="btn ghost" onClick={() => supabase.auth.signOut({ scope: "local" })}>Sign out</button></div>
           </>
+        ) : mode === "loading" ? (
+          <p className="note">One moment…</p>
         ) : sent ? (
           <p className="note">Check your email for the sign-in link, then open it on this device.</p>
         ) : (
           <>
-            <p className="note">Sign in with your email first. On a new site, the first person to sign in runs the trip.</p>
-            <form className="form panel" onSubmit={send}>
+            <p className="note">
+              {mode === "create" ? "You're the first one here, so you'll run the trip. Make a login so you can come back to the Trip desk from any device."
+                : mode === "password" ? "Sign in with the email and password you made when you set up the trip."
+                : "Sign in with your email. On a new site, the first person to sign in runs the trip."}
+            </p>
+            <form className="form panel" onSubmit={submit}>
               <label>
                 Email
                 <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" />
               </label>
-              <button className="btn small" type="submit">Email me a sign-in link</button>
+              {mode !== "link" && (
+                <label>
+                  Password
+                  <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                    placeholder={mode === "create" ? "At least 8 characters" : ""} autoComplete={mode === "create" ? "new-password" : "current-password"} />
+                </label>
+              )}
+              <button className="btn small" type="submit" disabled={busy}>
+                {busy ? "One moment…" : mode === "create" ? "Make my login" : mode === "password" ? "Sign in" : "Email me a sign-in link"}
+              </button>
             </form>
+            {mode === "password" && (
+              <p className="note">Forgot it? <button type="button" className="desk-link" onClick={() => { setError(""); setMode("link"); }}>Email me a sign-in link instead</button></p>
+            )}
           </>
         )}
         {error && <p className="error">{error}</p>}
