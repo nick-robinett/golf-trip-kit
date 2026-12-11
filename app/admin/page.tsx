@@ -15,6 +15,7 @@ import { useSettings } from "@/components/Settings";
 import { cupNumbers } from "@/lib/settings";
 import { THEMES } from "@/lib/theme";
 import { SignIn } from "@/components/setup/parts";
+import { readListingLink } from "@/lib/organizer";
 
 // The Trip desk's tabs, so it isn't one long page. Each section belongs to one.
 const DESK_TABS = [
@@ -82,6 +83,7 @@ export default function Admin() {
   const [teamNames, setTeamNames] = useState<string[]>(["Team 1", "Team 2", "Team 3"]);
   const [announce, setAnnounce] = useState("");
   const [house, setHouse] = useState<House>({});
+  const [readingLink, setReadingLink] = useState(false);
   const [linked, setLinked] = useState(true); // is the organizer on the trip as a golfer?
   const [tab, setTab] = useState<DeskTab>("golfers");
   // Opens a tab and brings one of its sections into view (the stats, the checklist and links use this).
@@ -570,7 +572,20 @@ export default function Admin() {
                 <label>Check-in<input className="desk-input" value={house.checkin ?? ""} maxLength={60} placeholder="Thu, Apr 1 · 4 PM" onChange={(e) => setHouse({ ...house, checkin: e.target.value })} /></label>
                 <label>Check-out<input className="desk-input" value={house.checkout ?? ""} maxLength={60} placeholder="Sun, Apr 4 · 11 AM" onChange={(e) => setHouse({ ...house, checkout: e.target.value })} /></label>
               </div>
-              <label>Listing link<input className="desk-input" type="url" value={house.link ?? ""} maxLength={300} onChange={(e) => setHouse({ ...house, link: e.target.value })} /></label>
+              <label>Listing link
+                <div className="desk-inline">
+                  <input className="desk-input" type="url" value={house.link ?? ""} maxLength={300} placeholder="https://www.airbnb.com/rooms/…" onChange={(e) => setHouse({ ...house, link: e.target.value })} />
+                  <button type="button" className="desk-btn" disabled={!house.link?.trim() || readingLink} onClick={async () => {
+                    setReadingLink(true);
+                    try {
+                      const l = await readListingLink(house.link!.trim());
+                      setHouse({ ...house, name: house.name?.trim() ? house.name : l.name, link: l.link });
+                      say("Filled in from " + l.site + ". Add the address (listings keep it private until you book), then save.");
+                    } catch (e) { say((e as Error).message); }
+                    setReadingLink(false);
+                  }}>{readingLink ? "Reading…" : "Fill in"}</button>
+                </div>
+              </label>
               <label>Good to know<textarea className="desk-input desk-textarea" rows={3} maxLength={400} value={house.notes ?? ""} placeholder="Door code comes the week before. Parking for 4 cars." onChange={(e) => setHouse({ ...house, notes: e.target.value })} /></label>
               <button className="desk-btn solid" type="submit">Save house details</button>
             </form>

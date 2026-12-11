@@ -4,6 +4,7 @@
 // they're already linked; never blocks setup if it can't (they can still join at /welcome).
 import { supabase } from "@/lib/supabase";
 import { TRIP_SLUG, getPasscode, getToken, setToken } from "@/lib/board";
+import type { ListingFacts } from "@/lib/listing";
 
 export async function joinAsOrganizer(name: string): Promise<void> {
   try {
@@ -25,4 +26,17 @@ export async function joinAsOrganizer(name: string): Promise<void> {
   } catch {
     // Not worth stopping setup over: /welcome still works.
   }
+}
+
+// Reads a rental link into lodging details (see app/api/listing). Throws with a plain message when it can't.
+export async function readListingLink(link: string): Promise<ListingFacts & { link: string }> {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch("/api/listing", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + (data.session?.access_token ?? "") },
+    body: JSON.stringify({ url: link }),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error ?? "Couldn't read that link. Fill it in by hand.");
+  return out;
 }
