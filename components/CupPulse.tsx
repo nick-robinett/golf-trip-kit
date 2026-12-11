@@ -7,13 +7,15 @@ import { loadViewer } from "@/lib/viewer";
 import { useSettings } from "@/components/Settings";
 import { courseIn, dayName } from "@/lib/settings";
 import { courseHandicap, toParText, totals, type Score } from "@/lib/scoring";
+import { standings, type LiveRound } from "@/lib/formats";
 
 // A quick check at the top of The Cup's Teams and Scores views: where the teams stand, and your own score.
-// Team points stay level until Cup rounds are scored; your score is your latest round.
+// Team points come from every scored round tagged with a points round (lib/formats.ts), live as it's played;
+// your score is your latest round.
 
 type Team = { id: string; name: string };
 type Cup = { teams: Team[]; golfers: { id: string; team: string | null }[] };
-type RoundRow = { id: string; created_at: string; players: { golfer_id: string; last_at: string | null }[] };
+type RoundRow = { id: string; created_at: string; cup_round?: string | null; players: { golfer_id: string; last_at: string | null }[] };
 
 // Fired by the Scores view after a save or a new round, so the score check up top stays current.
 export const SCORES_CHANGED = "cup:scores-changed";
@@ -23,15 +25,22 @@ export default function CupPulse() {
   const [teams, setTeams] = useState<{ name: string; points: number }[] | null>(null);
   const [mine, setMine] = useState<string | null>(null);
   const [mineSub, setMineSub] = useState("");
-  const { courses, draw } = useSettings();
+  const { courses, draw, rounds: schedule } = useSettings();
 
   useEffect(() => {
     const args = { p_slug: TRIP_SLUG, p_passcode: getPasscode() };
-    supabase.rpc("get_cup", args).then(({ data }) => {
-      const cup = data as Cup | null;
+    const loadTeams = async () => {
+      const cup = (await supabase.rpc("get_cup", args)).data as Cup | null;
       const drafted = !!cup?.teams?.length && cup.golfers.some((g) => g.team && cup.teams.some((t) => t.id === g.team));
-      setTeams(drafted ? cup!.teams.map((t) => ({ name: t.name, points: 0 })) : []);
-    });
+      if (!drafted) { setTeams([]); return; }
+      const all = ((await supabase.rpc("get_rounds", args)).data as RoundRow[] | null) ?? [];
+      const tagged = Array.isArray(all) ? all.filter((r) => r.cup_round && schedule.some((x) => x.id === r.cup_round && x.points[0] > 0)) : [];
+      const live = (await Promise.all(tagged.map((r) => supabase.rpc("get_round", { ...args, p_round_id: r.id }).then(({ data }) => data as LiveRound | null))))
+        .filter((r): r is LiveRound => !!r && Array.isArray(r.scores));
+      const table = standings(schedule, cup!.teams, cup!.golfers, live, (id) => courseIn(courses, id) ?? null);
+      setTeams(table.map((t) => ({ name: t.name, points: Math.round(t.points * 10) / 10 })));
+    };
+    loadTeams();
     const loadMine = async () => {
       // You: the invite-link golfer, or the signed-in organizer's linked golfer.
       const v = await loadViewer();
@@ -54,9 +63,10 @@ export default function CupPulse() {
       setMineSub(`thru ${t.thru} · ${course.name}${ch !== null ? ` · net ${toParText(t.netToPar)}` : ""}`);
     };
     loadMine();
-    window.addEventListener(SCORES_CHANGED, loadMine);
-    return () => window.removeEventListener(SCORES_CHANGED, loadMine);
-  }, [courses]);
+    const both = () => { loadMine(); loadTeams(); };
+    window.addEventListener(SCORES_CHANGED, both);
+    return () => window.removeEventListener(SCORES_CHANGED, both);
+  }, [courses, schedule]);
 
   return (
     <div className="panel cup-pulse">

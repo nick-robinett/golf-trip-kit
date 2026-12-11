@@ -13,6 +13,7 @@ import MeButton from "@/components/MeButton";
 import { useSettings } from "@/components/Settings";
 import { cupNumbers, dayName, titleRoundId } from "@/lib/settings";
 import type { Round } from "@/lib/cup";
+import { PLAYS, playOf } from "@/lib/formats";
 
 // The two competitions, as pills: Team points (the Cup, trophy icon) and the individual 54-hole title (medal icon).
 function TrophyIcon() {
@@ -87,6 +88,15 @@ export default function CupPage() {
   const { site: SITE, rounds: ROUNDS, flights: FLIGHTS, draw: DRAW } = useSettings();
   const { totalHoles: TOTAL_HOLES, individualHoles: INDIVIDUAL_HOLES, maxPoints: MAX_POINTS, pointRounds: POINT_ROUNDS, places: PLACES } = cupNumbers(ROUNDS);
   const titleId = titleRoundId(ROUNDS);
+  // The weekend in one line, from the schedule: when teams are drawn and which days play for points.
+  const pointDays = [...new Set(ROUNDS.filter((r) => r.points[0] > 0).map((r) => dayName(r.day)))];
+  const list = (xs: string[]) => xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+  const LEDE = pointDays.length
+    ? `Teams are drawn ${dayName(DRAW.day)}. Play for the trophy ${list(pointDays)}.`
+    : "Every round, the formats and who's playing where.";
+  const playsUsed = [...new Set(ROUNDS.filter((r) => r.points[0] > 0).map((r) => playOf(r)))];
+  const lastPoints = [...ROUNDS].reverse().find((r) => r.points[0] > 0);
+  const titleRound = ROUNDS.find((r) => r.id === titleId);
   // Trip days in order: every day that has a round, plus the draw's day.
   const DAYS = [...new Set([...ROUNDS.map((r) => r.day), DRAW.day])]
     .sort((a, b) => ROUNDS.findIndex((r) => r.day === a) - ROUNDS.findIndex((r) => r.day === b))
@@ -111,10 +121,10 @@ export default function CupPage() {
           <MeButton />
         </div>
         <h1 className="gb-title">The <em>Cup</em></h1>
-        <p className="lede">Ease in Thursday. Draw teams that night. Play for the trophy Friday and Saturday.</p>
+        <p className="lede">{LEDE}</p>
         {view === "teams" || view === "scores" ? <CupPulse /> : <div className="stats panel cup-stats" style={{ ["--cells" as string]: 3 }}>
           <div className="stat"><b>{TOTAL_HOLES}</b><span>Holes</span></div>
-          <div className="stat"><b>3</b><span>Teams</span></div>
+          <div className="stat"><b>{POINT_ROUNDS}</b><span>Points rounds</span></div>
           <div className="stat"><b>1</b><span>Trophy</span></div>
         </div>}
       </header>
@@ -141,7 +151,7 @@ export default function CupPage() {
                   <li key={i}><span>{["1st place", "2nd place", "3rd place"][i]}</span><b>{p}</b><em>points</em></li>
                 ))}
               </ol>
-              <p className="cup-small">{POINT_ROUNDS} rounds pay points, so a team that wins them all gets {MAX_POINTS}. Same teams Friday and Saturday.</p>
+              <p className="cup-small">{POINT_ROUNDS} rounds pay points, so a team that wins them all gets {MAX_POINTS}. Same teams all trip.</p>
             </article>
             <article className="panel cup-title">
               <p className="cup-kicker"><span className="cup-pill solo"><MedalIcon />{INDIVIDUAL_HOLES}-hole title</span> individual</p>
@@ -151,7 +161,7 @@ export default function CupPage() {
                   <li key={f.id}><b>{f.id}</b><span>{f.who}</span></li>
                 ))}
               </ul>
-              <p className="cup-small">Flights are set by net totals after Friday&apos;s 36 holes. Saturday morning your flight plays as one group, so you finish alongside the people you&apos;re chasing.</p>
+              <p className="cup-small">Flights are set by net totals before {titleRound ? <>{titleRound.title.toLowerCase()} ({dayName(titleRound.day)})</> : "the last individual round"}, when your flight plays as one group, so you finish alongside the people you&apos;re chasing.</p>
             </article>
           </div>
         </section>
@@ -170,7 +180,7 @@ export default function CupPage() {
             <h3>{SITE.cup}</h3>
             <p>One traveling trophy, engraved with the winning team, the year and all four names.</p>
             <ol className="cup-steps">
-              <li><b>Win it</b><span>Crowned Saturday night. The winning team takes it home.</span></li>
+              <li><b>Win it</b><span>Crowned {lastPoints ? `${dayName(lastPoints.day)} night` : "on the last night"}. The winning team takes it home.</span></li>
               <li><b>Bring it back</b><span>The winners bring it to next year&apos;s trip to defend it.</span></li>
             </ol>
             <p className="cup-also"><b>Also up for grabs:</b> A, B and C flight champions, plus low gross and low net over {INDIVIDUAL_HOLES} holes.</p>
@@ -185,9 +195,9 @@ export default function CupPage() {
               <summary>Handicaps</summary>
               <ul>
                 <li>Your index becomes a course handicap for each course.</li>
-                <li>Your full course handicap counts in every round you keep your own card: both Friday rounds, best ball included, and Saturday morning.</li>
-                <li>Scrambles use no handicap. The team score is the score, and 3 drives from each player keeps it fair.</li>
-                <li>Flights are set Friday night by net total over the first 36 holes: top 4 are A, next 4 B, last 4 C. A tie goes to the better Friday afternoon net.</li>
+                <li>Your full course handicap counts in every round you keep your own card.</li>
+                {playsUsed.includes("scramble") && <li>Scrambles use no handicap. The team score is the score; asking for 3 drives from each player keeps it fair.</li>}
+                <li>Flights are set by net total before the flights round: the top third are A, the next third B, the rest C.</li>
                 <li>Indexes are self-reported for now.</li>
               </ul>
             </details>
@@ -195,8 +205,8 @@ export default function CupPage() {
               <summary>Ties</summary>
               <ul>
                 <li><b>In a round:</b> tied teams split the points for those places.</li>
-                <li><b>For the Cup:</b> the better final scramble wins. Still tied? Chip-off, one ball each.</li>
-                <li><b>Individual and flights:</b> lower Saturday net, then the back 9, last 6, last 3, last hole.</li>
+                <li><b>For the Cup:</b> the better score in the last points round wins. Still tied? Chip-off, one ball each.</li>
+                <li><b>Individual and flights:</b> lower net in the last round, then the back 9, last 6, last 3, last hole.</li>
               </ul>
             </details>
             <details>
@@ -204,7 +214,8 @@ export default function CupPage() {
               <ul>
                 <li>One phone per group keeps the card, hole by hole. Anyone in the group can fix a score.</li>
                 <li>Everyone holes out in the stroke-play rounds, best ball included.</li>
-                <li>Live leaderboards for the Cup, the {INDIVIDUAL_HOLES}-hole title and each flight are coming to this tab.</li>
+                <li>When you start a round on the Scores tab, pick which round it is. Team points update live from every group&apos;s card.</li>
+                {playsUsed.map((p) => <li key={p}><b>{PLAYS[p].label}:</b> {PLAYS[p].teamScore}</li>)}
               </ul>
             </details>
           </div>

@@ -18,6 +18,7 @@ export type Round = {
   groups: string;       // who plays together
   allowance: string;    // handicap allowance
   points: [number, number, number]; // team points for 1st, 2nd, 3rd
+  play?: "scramble" | "bestball" | "stableford" | "stroke"; // how the team score is worked out (lib/formats.ts)
   titleRound?: boolean; // the individual round played in flights (highlighted on the schedule)
 };
 

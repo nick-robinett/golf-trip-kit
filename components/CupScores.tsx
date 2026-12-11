@@ -7,7 +7,7 @@ import { loadViewer } from "@/lib/viewer";
 import { SCORES_CHANGED } from "@/components/CupPulse";
 import type { Course } from "@/lib/courses";
 import { useSettings } from "@/components/Settings";
-import { courseIn } from "@/lib/settings";
+import { courseIn, dayName } from "@/lib/settings";
 import { courseHandicap, scoreKind, strokesOn, toParText, totals, type Score } from "@/lib/scoring";
 
 // The Cup's Scores view: a simple, on-brand take on a scoring app.
@@ -358,8 +358,14 @@ function TeePicker({ course, value, onPick }: { course: Course; value: string; o
 function StartRound({ onStarted, onCancel }: { onStarted: (id: string) => void; onCancel: () => void }) {
   const [field, setField] = useState<CupGolfer[]>([]);
   const [meId, setMeId] = useState<string | null | undefined>(undefined);
-  const { courses: ALL_COURSES } = useSettings();
-  const [courseId, setCourseId] = useState(ALL_COURSES[0].id);
+  const { courses: ALL_COURSES, rounds: SCHEDULE } = useSettings();
+  // Which schedule round this is (so it counts for team points), or "" for practice. Today's round first.
+  const cupRounds = SCHEDULE.filter((r) => r.counts.length > 0);
+  const today = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date().getDay()];
+  const [cupRound, setCupRound] = useState(cupRounds.find((r) => r.day === today)?.id ?? "");
+  const scheduled = cupRounds.find((r) => r.id === cupRound);
+  const courseFor = (name?: string) => ALL_COURSES.find((c) => c.name.trim().toLowerCase() === (name ?? "").trim().toLowerCase())?.id;
+  const [courseId, setCourseId] = useState(courseFor(scheduled?.course) ?? ALL_COURSES[0].id);
   const [myTee, setMyTee] = useState("");
   const [partners, setPartners] = useState<Record<string, string>>({});
   const [showPartners, setShowPartners] = useState(false);
@@ -380,7 +386,7 @@ function StartRound({ onStarted, onCancel }: { onStarted: (id: string) => void; 
     if (!meId) return;
     setBusy(true); setError("");
     const list = [{ golfer_id: meId, tee }, ...Object.entries(partners).map(([golfer_id, t]) => ({ golfer_id, tee: teeOk(t) ? t : defaultTee }))];
-    const { data, error } = await rpc("start_round", { p_token: getToken(), p_name: `Practice · ${course.name}`, p_course_id: course.id, p_players: list });
+    const { data, error } = await rpc("start_round", { p_token: getToken(), p_name: scheduled ? scheduled.title : `Practice · ${course.name}`, p_course_id: course.id, p_players: list, p_cup_round: scheduled?.id ?? null });
     setBusy(false);
     if (error) { setError(error.message || "Couldn't start the round."); return; }
     window.dispatchEvent(new Event(SCORES_CHANGED));
@@ -393,7 +399,20 @@ function StartRound({ onStarted, onCancel }: { onStarted: (id: string) => void; 
     <div className="sc-start">
       <button type="button" className="sc-back" onClick={onCancel}>‹ Rounds</button>
       <h2>Start a round</h2>
-      <p className="profile-sub first">Course</p>
+      {cupRounds.length > 0 && <>
+        <p className="profile-sub first">Which round?</p>
+        <div className="sc-courses">
+          {cupRounds.map((r) => (
+            <button key={r.id} type="button" className={r.id === cupRound ? "on" : ""} onClick={() => { setCupRound(r.id); setCourseId(courseFor(r.course) ?? courseId); }}>
+              <b>{r.title}</b><small>{dayName(r.day)} {r.when.toLowerCase()} · {r.format}</small>
+            </button>
+          ))}
+          <button type="button" className={cupRound === "" ? "on" : ""} onClick={() => setCupRound("")}>
+            <b>Practice</b><small>Doesn&apos;t count for anything</small>
+          </button>
+        </div>
+      </>}
+      <p className={cupRounds.length ? "profile-sub" : "profile-sub first"}>Course</p>
       <div className="sc-courses">
         {ALL_COURSES.map((c) => (
           <button key={c.id} type="button" className={c.id === courseId ? "on" : ""} onClick={() => setCourseId(c.id)}>

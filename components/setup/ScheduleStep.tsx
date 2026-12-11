@@ -7,6 +7,66 @@ import { WEEKDAYS, blankRound } from "@/lib/setup";
 import { dayName } from "@/lib/settings";
 import type { Round } from "@/lib/cup";
 import type { StepProps } from "@/components/setup/types";
+import { DEFAULT_ASK, PLAYS, planSummary, playOf, recommendPlan, tripDays, withPlay, type PlanAsk, type Play } from "@/lib/formats";
+import { ROUNDS as EXAMPLE_ROUNDS } from "@/lib/cup";
+
+// The questions that build a recommended plan. One screen, answers as big buttons.
+function Planner({ courses, onUse, onCancel }: { courses: StepProps["s"]["courses"]; onUse: (r: ReturnType<typeof recommendPlan>, ask: PlanAsk) => void; onCancel?: () => void }) {
+  const [ask, setAsk] = useState<PlanAsk>(DEFAULT_ASK);
+  const set = (p: Partial<PlanAsk>) => setAsk({ ...ask, ...p });
+  const plan = recommendPlan(ask, courses);
+  const days = tripDays(ask.arrive, ask.leave);
+  const Pick = <T extends string | number | boolean>({ value, options, onPick }: { value: T; options: [T, string][]; onPick: (v: T) => void }) => (
+    <div className="plan-pick">
+      {options.map(([v, label]) => (
+        <button key={String(v)} type="button" className={v === value ? "on" : ""} aria-pressed={v === value} onClick={() => onPick(v)}>{label}</button>
+      ))}
+    </div>
+  );
+  const togglePlay = (p: Play) => set({ plays: ask.plays.includes(p) ? ask.plays.filter((x) => x !== p) : [...ask.plays, p] });
+  return (
+    <div className="panel plan">
+      <h3 className="setup-sub first">Plan it for me</h3>
+      <p className="setup-hint">A few answers and you get a recommended schedule. Change any round after.</p>
+      <div className="desk-form-row">
+        <label>Arrive
+          <select className="desk-select" value={ask.arrive} onChange={(e) => set({ arrive: e.target.value })}>
+            {WEEKDAYS.map((d) => <option key={d} value={d}>{dayName(d)}</option>)}
+          </select>
+        </label>
+        <label>Leave
+          <select className="desk-select" value={ask.leave} onChange={(e) => set({ leave: e.target.value })}>
+            {WEEKDAYS.map((d) => <option key={d} value={d}>{dayName(d)}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="plan-q">Golf the night you arrive?</p>
+      <Pick value={ask.arriveGolf} options={[[true, "A fun 9"], [false, "No, just arrive"]]} onPick={(v) => set({ arriveGolf: v })} />
+      <p className="plan-q">Golf the day you leave?</p>
+      <Pick value={ask.leaveGolf} options={[[false, "No, travel day"], [true, "One morning round"]]} onPick={(v) => set({ leaveGolf: v })} />
+      <p className="plan-q">Rounds on a full day</p>
+      <Pick value={ask.perDay} options={[[1, "One (18 holes)"], [2, "Two (36 holes)"]]} onPick={(v) => set({ perDay: v })} />
+      <p className="plan-q">What are you playing for?</p>
+      <Pick value={ask.compete} options={[["team", "Team cup"], ["solo", "Individual"], ["fun", "Just for fun"]]} onPick={(v) => set({ compete: v })} />
+      <p className="plan-q">Formats <small>{ask.plays.length ? "" : "· none picked: mix it up"}</small></p>
+      <div className="plan-plays">
+        {(Object.keys(PLAYS) as Play[]).map((p) => (
+          <button key={p} type="button" className={ask.plays.includes(p) ? "on" : ""} aria-pressed={ask.plays.includes(p)} onClick={() => togglePlay(p)}>
+            <b>{PLAYS[p].label}</b><small>{PLAYS[p].short}</small>
+          </button>
+        ))}
+      </div>
+      <div className="plan-preview">
+        <p className="plan-q">Recommended: {plan.length} round{plan.length === 1 ? "" : "s"} over {days.length} day{days.length === 1 ? "" : "s"}</p>
+        <ul>{planSummary(plan).map((l) => <li key={l}>{l}</li>)}</ul>
+      </div>
+      <div className="desk-actions">
+        <button type="button" className="desk-btn solid" disabled={!plan.length} onClick={() => onUse(plan, ask)}>Use this plan</button>
+        {onCancel && <button type="button" className="desk-btn" onClick={onCancel}>Keep my rounds</button>}
+      </div>
+    </div>
+  );
+}
 
 // Step 3: the rounds, the team draw and the flights. Team points and the individual title are worked out
 // from these on The Cup tab.
@@ -15,6 +75,18 @@ export default function ScheduleStep({ s, save, next, saving, fail }: StepProps)
   const [draw, setDraw] = useState(s.draw);
   const [flights, setFlights] = useState(s.flights);
   const [open, setOpen] = useState<string | null>(null);
+  // Still the example schedule? Lead with the planner.
+  const isExample = JSON.stringify(s.rounds.map((r) => r.id)) === JSON.stringify(EXAMPLE_ROUNDS.map((r) => r.id)) && s.rounds[0]?.title === EXAMPLE_ROUNDS[0]?.title;
+  const [planning, setPlanning] = useState(isExample);
+  const usePlan = (plan: typeof rounds, ask: PlanAsk) => {
+    setRounds(plan);
+    if (ask.compete === "team") {
+      const days = tripDays(ask.arrive, ask.leave);
+      setDraw({ ...draw, day: days[0], when: draw.when || "Night · at the house" });
+    }
+    setPlanning(false);
+    setOpen(null);
+  };
 
   const edit = (i: number, patch: Partial<Round>) => setRounds(rounds.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const counts = (r: Round, kind: "team" | "individual", on: boolean): Round["counts"] =>
@@ -35,7 +107,11 @@ export default function ScheduleStep({ s, save, next, saving, fail }: StepProps)
 
   return (
     <>
-      <p className="setup-lede">The rounds, in order. Tap one to change it. Rounds that pay points count for the team trophy.</p>
+      <p className="setup-lede">{planning ? "Start with the shape of the trip. You'll get a recommended plan to adjust." : "The rounds, in order. Tap one to change it. Rounds that pay points count for the team trophy."}</p>
+      {planning ? <Planner courses={s.courses} onUse={usePlan} onCancel={isExample ? undefined : () => setPlanning(false)} /> : (
+        <button type="button" className="desk-link plan-again" onClick={() => setPlanning(true)}>Plan it for me instead</button>
+      )}
+      {!planning && <>
       <datalist id="setup-courses">{courseNames.map((n) => <option key={n} value={n} />)}</datalist>
       <ul className="setup-list">
         {rounds.map((r, i) => {
@@ -63,11 +139,17 @@ export default function ScheduleStep({ s, save, next, saving, fail }: StepProps)
                       </select>
                     </label>
                   </div>
-                  <Text label="Format" value={r.format} onChange={(v) => edit(i, { format: v })} placeholder="e.g. Stroke play + 4-person best ball" max={60} />
+                  <label>How it&apos;s scored
+                    <select className="desk-select" value={playOf(r)} onChange={(e) => setRounds(rounds.map((x, j) => (j === i ? withPlay(x, e.target.value as Play) : x)))}>
+                      {(Object.keys(PLAYS) as Play[]).map((p) => <option key={p} value={p}>{PLAYS[p].label}</option>)}
+                    </select>
+                    <small className="setup-hint">{PLAYS[playOf(r)].short}</small>
+                  </label>
+                  <Text label="What golfers see" value={r.format} onChange={(v) => edit(i, { format: v })} placeholder="e.g. 4-person best ball" max={60} />
                   <label>Course
                     <input className="desk-input" list="setup-courses" value={r.course} maxLength={60} onChange={(e) => edit(i, { course: e.target.value })} placeholder="Course to be confirmed" />
                   </label>
-                  <label className="setup-check"><input type="checkbox" checked={pays} onChange={(e) => edit(i, { points: e.target.checked ? [6, 4, 2] : [0, 0, 0], counts: counts(r, "team", e.target.checked) })} /> Pays team points</label>
+                  <label className="setup-check"><input type="checkbox" checked={pays} onChange={(e) => edit(i, { points: e.target.checked ? [6, 4, 2] : [0, 0, 0], counts: counts(r, "team", e.target.checked), teamScore: e.target.checked ? PLAYS[playOf(r)].teamScore : "" })} /> Pays team points</label>
                   {pays && (
                     <div className="desk-form-row three">
                       <Num label="1st" value={r.points[0]} onChange={(v) => edit(i, { points: [v, r.points[1], r.points[2]] })} min={0} max={99} />
@@ -125,6 +207,7 @@ export default function ScheduleStep({ s, save, next, saving, fail }: StepProps)
           ))}
         </div>
       </details>
+      </>}
       <StepFoot onSave={submit} onSkip={next} saving={saving} />
     </>
   );
