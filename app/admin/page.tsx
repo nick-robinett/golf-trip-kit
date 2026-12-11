@@ -16,6 +16,16 @@ import { cupNumbers } from "@/lib/settings";
 import { THEMES } from "@/lib/theme";
 import { SignIn } from "@/components/setup/parts";
 
+// The Trip desk's tabs, so it isn't one long page. Each section belongs to one.
+const DESK_TABS = [
+  { id: "golfers", label: "Golfers" },
+  { id: "plan", label: "Plan" },
+  { id: "cup", label: "The Cup" },
+  { id: "messages", label: "Messages" },
+  { id: "settings", label: "Settings" },
+] as const;
+type DeskTab = (typeof DESK_TABS)[number]["id"];
+
 type Trip = {
   id: string; name: string; tagline: string; max_golfers: number; locked_window_id: string | null; passcode: string | null;
   house_booked_at?: string | null; tees_booked_at?: string | null; min_golfers?: number;
@@ -73,6 +83,19 @@ export default function Admin() {
   const [announce, setAnnounce] = useState("");
   const [house, setHouse] = useState<House>({});
   const [linked, setLinked] = useState(true); // is the organizer on the trip as a golfer?
+  const [tab, setTab] = useState<DeskTab>("golfers");
+  // Opens a tab and brings one of its sections into view (the stats, the checklist and links use this).
+  const show = (t: DeskTab, id?: string) => {
+    setTab(t);
+    const q = new URLSearchParams(window.location.search);
+    q.set("tab", t);
+    window.history.replaceState(null, "", `/admin?${q.toString().replace(/=(?=&|$)/g, "")}`);
+    if (id) window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("tab");
+    if (DESK_TABS.some((d) => d.id === want)) setTab(want as DeskTab);
+  }, []);
   const fillDrafts = (t: Trip) => {
     setLines((t.cost_lines ?? []).map((l) => ({ label: l.label, amount: l.cents_max && l.cents_max > l.cents ? `${l.cents / 100}-${l.cents_max / 100}` : String(l.cents / 100), split: l.split === "shared" ? "shared" : "each", note: l.note ?? null })));
     setDeadline(t.rsvp_deadline ?? "");
@@ -121,6 +144,10 @@ export default function Admin() {
       preview.current = true;
       import("@/lib/admin-preview").then(({ previewData }) => {
         const d = previewData();
+        // ?preview&ready shows the desk as it is once the trip is set up (past the "getting ready" checklist).
+        if (new URLSearchParams(window.location.search).has("ready")) {
+          Object.assign(d.trip, { settings: { site: {}, rounds: [] }, cost_lines: [{ label: "House", cents: 360000, split: "shared" }], deposit_due: "2027-02-01" });
+        }
         setTrip(d.trip);
         fillDrafts(d.trip as Trip);
         setSettings({ name: d.trip.name, tagline: d.trip.tagline, max: String(d.trip.max_golfers), min: "8", passcode: "" });
@@ -292,7 +319,7 @@ export default function Admin() {
   const savedKeys = Object.keys(trip?.settings ?? {});
   const has = (k: string) => savedKeys.includes(k);
   const go = (href: string, label = "Set up") => href.startsWith("#")
-    ? <a className="desk-link" href={href}>{label}</a>
+    ? <button type="button" className="desk-link" onClick={() => show("plan", href.slice(1))}>{label}</button>
     : <Link className="desk-link" href={href}>{label}</Link>;
   const todo = [
     { label: "Name your trip", done: has("site"), why: "Its name, where you're going and your first name.", action: go("/setup?step=names") },
@@ -330,19 +357,19 @@ export default function Admin() {
         {error && <p className="error">{error}</p>}
 
         <div className="desk-stats">
-          <a className="desk-stat" href="#field">
+          <a className="desk-stat" href="#field" onClick={(e) => { e.preventDefault(); show("golfers", "field"); }}>
             <span>In the field</span>
             <b>{inCount}<small>/{trip?.max_golfers ?? "–"}</small></b>
           </a>
-          <a className="desk-stat" href="#field">
+          <a className="desk-stat" href="#field" onClick={(e) => { e.preventDefault(); show("golfers", "field"); }}>
             <span>{locked ? "Locked" : "Leading"}</span>
             <b className="date">{locked ? windowLabel(locked) : leader && leader.yes > 0 ? windowLabel(leader.window) : "—"}</b>
           </a>
-          <a className={unread > 0 ? "desk-stat alert" : "desk-stat"} href="#feedback">
+          <a className={unread > 0 ? "desk-stat alert" : "desk-stat"} href="#feedback" onClick={(e) => { e.preventDefault(); show("messages", "feedback"); }}>
             <span>New ideas</span>
             <b>{unread}</b>
           </a>
-          <a className="desk-stat" href="#activity">
+          <a className="desk-stat" href="#activity" onClick={(e) => { e.preventDefault(); show("messages", "activity"); }}>
             <span>Last activity</span>
             <b className="time">{lastActivity ? when(lastActivity.created_at) : "—"}</b>
           </a>
@@ -374,7 +401,21 @@ export default function Admin() {
           </section>
         )}
 
-        {ready && <section id="setup" className="desk-sec">
+        <nav className="desk-tabs" aria-label="Trip desk">
+          {DESK_TABS.map((d) => (
+            <button key={d.id} type="button" className={tab === d.id ? "desk-tab on" : "desk-tab"} aria-current={tab === d.id ? "page" : undefined} onClick={() => show(d.id)}>
+              {d.label}
+              {d.id === "messages" && unread > 0 && <span className="desk-tab-count">{unread}</span>}
+              {d.id === "golfers" && dupes.length > 0 && ready && <span className="desk-tab-count">!</span>}
+            </button>
+          ))}
+        </nav>
+
+        {tab === "cup" && !ready && (
+          <p className="desk-empty desk-sec">Captains and teams open here once the trip is ready and the group has joined.</p>
+        )}
+
+        {ready && <section id="setup" hidden={tab !== "settings"} className="desk-sec">
           <div className="desk-head">
             <h2>Trip setup</h2>
             <span className="desk-meta">{setup.saved ? "Names, look, schedule, scorecards, map" : "Still the starter details"}</span>
@@ -408,7 +449,7 @@ export default function Admin() {
         </section>}
 
         {ready && (
-        <section id="announce" className="desk-sec">
+        <section id="announce" hidden={tab !== "messages"} className="desk-sec">
           <div className="desk-head">
             <h2>Announcement</h2>
             <span className="desk-meta">{trip?.announcement ? "Pinned in the Clubhouse" : "Nothing pinned"}</span>
@@ -433,7 +474,7 @@ export default function Admin() {
         </section>
         )}
 
-        <section id="money" className="desk-sec">
+        <section id="money" hidden={tab !== "plan"} className="desk-sec">
           <div className="desk-head">
             <h2>Cost per golfer</h2>
             <span className="desk-meta">{moneyMeta}</span>
@@ -473,7 +514,7 @@ export default function Admin() {
           </form>
         </section>
 
-        <section id="road" className="desk-sec">
+        <section id="road" hidden={tab !== "plan"} className="desk-sec">
           <div className="desk-head">
             <h2>Road to the first tee</h2>
             <span className="desk-meta">Golfers see these in the Clubhouse</span>
@@ -536,273 +577,7 @@ export default function Admin() {
           </details>
         </section>
 
-        {dupes.length > 0 && (
-          <section id="dupes" className="desk-sec desk-dupes">
-            <div className="desk-head">
-              <h2>Possible duplicates</h2>
-              <span className="desk-meta">{dupes.length === 1 ? "1 pair" : `${dupes.length} pairs`} with nearly the same name</span>
-            </div>
-            <ul className="desk-list">
-              {dupes.map(([a, b]) => {
-                const newer = new Date(a.created_at) > new Date(b.created_at) ? a.id : b.id;
-                return (
-                  <li key={pairKey(a, b)} className="desk-row">
-                    {[a, b].map((g) => (
-                      <div key={g.id} className="desk-dupe">
-                        <span className="desk-name">{g.name}{g.id === newer && <em className="desk-pill new">Newer</em>}</span>
-                        <span className="desk-time">
-                          Joined {when(g.created_at)} · {STATUS_LABEL[g.status]}
-                          {g.deposit_status === "confirmed" ? " · deposit received" : g.share_confirmed_at ? " · deposit sent" : ""}
-                          {g.profiles ? " · has a profile" : ""}
-                        </span>
-                        <button className={g.id === newer ? "desk-btn danger solid-danger" : "desk-btn danger"} onClick={() => removeGolfer(g)}><TrashIcon />Remove</button>
-                      </div>
-                    ))}
-                    <button className="desk-link" onClick={() => keepBoth(pairKey(a, b))}>Different people, keep both</button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-
-        {ready && (
-        <section id="checklist" className="desk-sec">
-          <div className="desk-head">
-            <h2>Golfer checklist</h2>
-            <span className="desk-meta">{allSet} of {checklist.length} all set</span>
-          </div>
-          <p className="desk-sub muted">Tick a step for anyone who's told you directly. In and Deposit update the Clubhouse for everyone. Deposit: pick Sent when it's on the way and Received once it lands. Only Received counts. The trash can removes a golfer.</p>
-          <ul className="desk-list desk-check">
-            {checklist.map((g) => {
-              const yes = answerFor(g.id) === "yes";
-              const filled = profileFilled(g);
-              const prof = filled || !!g.profile_ok;
-              return (
-                <li key={g.id} className="desk-row">
-                  <div className="desk-row-top">
-                    <span className={yes && prof ? "road-check on" : "road-check"} aria-hidden="true">{yes && prof ? "✓" : ""}</span>
-                    <span className="desk-name">{g.name}</span>
-                    <button
-                      className={yes ? "desk-tick on" : "desk-tick"}
-                      aria-pressed={yes}
-                      disabled={!lockedId}
-                      onClick={() => run(supabase.rpc("admin_set_locked_answer", { p_golfer_id: g.id, p_answer: yes ? "maybe" : "yes" }), yes ? `${g.name}: back to maybe` : `${g.name} is in`)}
-                    >In</button>
-                    <select
-                      className={`desk-tick desk-dep ${depositState(g)}`}
-                      aria-label={`Deposit for ${g.name}`}
-                      title={g.share_confirmed_at && g.share_via === "told_organizer" ? "They said they texted you" : g.share_confirmed_at && g.share_via === "app" ? "They marked it sent in the app" : undefined}
-                      value={depositState(g)}
-                      onChange={(e) => { const to = e.target.value as DepositState; run(setDeposit(g, to), `${g.name}: ${DEPOSIT_DONE[to]}`); }}
-                    >
-                      <option value="none">Deposit</option>
-                      <option value="sent">Sent</option>
-                      <option value="received">✓ Received</option>
-                    </select>
-                    <button
-                      className={prof ? "desk-tick on" : "desk-tick"}
-                      aria-pressed={prof}
-                      disabled={filled}
-                      title={filled ? "They filled in their profile" : undefined}
-                      onClick={() => run(supabase.from("golfers").update({ profile_ok: !g.profile_ok }).eq("id", g.id), g.profile_ok ? `${g.name}: profile unchecked` : `${g.name}: profile checked off`)}
-                    >Profile</button>
-                    <button className="desk-icon sm danger" aria-label={`Remove ${g.name}`} title={`Remove ${g.name}`} onClick={() => removeGolfer(g)}><TrashIcon /></button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-        )}
-
-        {ready && (
-        <section id="arrivals" className="desk-sec">
-          <div className="desk-head">
-            <h2>Thursday arrivals</h2>
-            <span className="desk-meta">{scrambleCount} in for the scramble (arriving by 5 PM)</span>
-          </div>
-          <ul className="desk-list">
-            {byArrival.map((w) => (
-              <li key={w.id} className="desk-row">
-                <div className="desk-row-top">
-                  <span className={w.scramble && w.people.length ? "road-check on" : "road-check"} aria-hidden="true">{w.scramble && w.people.length ? "✓" : ""}</span>
-                  <span className="desk-name">{w.long}</span>
-                  <span className="desk-tally"><b>{w.people.length}</b></span>
-                </div>
-                {w.people.length > 0 && <p className="desk-pass">{w.people.map((g) => g.name).join(", ")}</p>}
-              </li>
-            ))}
-          </ul>
-          {noArrival.length > 0 && <p className="desk-sub muted">No arrival time yet: {noArrival.map((g) => g.name).join(", ")}.</p>}
-        </section>
-        )}
-
-        {ready && (
-        <section id="captains" className="desk-sec">
-          <div className="desk-head">
-            <h2>Team captains</h2>
-            <span className="desk-meta">{captainsSet ? "Set by you" : "Three lowest handicaps"}</span>
-          </div>
-          <p className="desk-sub muted">Captains are the three lowest handicaps. You can manage and override the picks as needed, for example if someone doesn&apos;t want to be captain.</p>
-          {(() => {
-            // Handicaps: The Cup names captains only once everyone going has one. Add any that are missing here.
-            const missing = goingList.filter((g) => hcpOf(g) === null);
-            return (
-              <div className="desk-hcp">
-                <p className="desk-sub"><b>{goingList.length - missing.length} of {goingList.length}</b> handicaps in.{missing.length ? " The Cup shows captains once everyone has one." : " Captains now show on The Cup."}</p>
-                {missing.length > 0 && (
-                  <ul className="desk-list">
-                    {missing.map((g) => (
-                      <li key={g.id} className="desk-row">
-                        <div className="desk-row-top">
-                          <span className="road-check" aria-hidden="true" />
-                          <span className="desk-name">{g.name}</span>
-                          <Link className="desk-btn" href={`/profile?g=${g.id}`}>Add handicap</Link>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })()}
-          {captains.length === 0 ? (
-            <p className="desk-sub">Captains fill in here once golfers add a handicap to their profile.</p>
-          ) : (
-            <ul className="desk-list">
-              {[0, 1, 2].map((slot) => {
-                const g = captains[slot];
-                return (
-                  <li key={slot} className="desk-row">
-                    <div className="desk-row-top">
-                      <span className={g ? "road-check on" : "road-check"} aria-hidden="true">{slot + 1}</span>
-                      <select className="desk-select desk-captain" aria-label={`Captain ${slot + 1}`} value={g?.id ?? ""}
-                        onChange={(e) => e.target.value && swapCaptain(slot, e.target.value)}>
-                        {!g && <option value="">Pick a captain</option>}
-                        {pool.map((x) => (
-                          <option key={x.id} value={x.id} disabled={x.id !== g?.id && captains.some((c) => c.id === x.id)}>{x.name} · {hcpLabel(x)}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {captainsSet && (
-            <button className="desk-link" onClick={() => run(supabase.from("trips").update({ captains: null }).eq("id", trip!.id), "Captains back to the three lowest handicaps")}>Go back to the three lowest handicaps</button>
-          )}
-        </section>
-        )}
-
-        {ready && (
-        <section id="teams" className="desk-sec">
-          <div className="desk-head">
-            <h2>Teams</h2>
-            <span className="desk-meta">{(trip?.teams?.length ?? 0) ? `${goingList.filter((g) => g.team).length} of ${goingList.length} drafted` : "Name the teams after the draw"}</span>
-          </div>
-          <p className="desk-sub muted">After Thursday&apos;s draw, name the three teams and put each golfer on one. The Teams view on The Cup updates as you go.</p>
-          <form
-            className="desk-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const teams = teamNames.map((n, i) => ({ id: `t${i + 1}`, name: n.trim() || `Team ${i + 1}` }));
-              run(supabase.from("trips").update({ teams }).eq("id", trip!.id), "Team names saved");
-            }}
-          >
-            <div className="desk-form-row three">
-              {teamNames.map((n, i) => (
-                <label key={i}>Team {i + 1}<input className="desk-input" value={n} maxLength={30} onChange={(e) => setTeamNames(teamNames.map((x, j) => (j === i ? e.target.value : x)))} /></label>
-              ))}
-            </div>
-            <button className="desk-btn solid" type="submit">{trip?.teams?.length ? "Update team names" : "Save team names"}</button>
-          </form>
-          {(trip?.teams?.length ?? 0) > 0 && (
-            <ul className="desk-list">
-              {[...goingList].sort((x, y) => (hcpOf(x) ?? 99) - (hcpOf(y) ?? 99)).map((g) => (
-                <li key={g.id} className="desk-row">
-                  <div className="desk-row-top">
-                    <span className={g.team ? "road-check on" : "road-check"} aria-hidden="true">{g.team ? "✓" : ""}</span>
-                    <span className="desk-name">{g.name}{captains.some((c) => c.id === g.id) && <em className="desk-pill new">Captain</em>}</span>
-                    <select className="desk-select" aria-label={`Team for ${g.name}`} value={g.team ?? ""}
-                      onChange={(e) => run(supabase.from("golfers").update({ team: e.target.value || null }).eq("id", g.id), e.target.value ? `${g.name} is on ${trip!.teams!.find((t) => t.id === e.target.value)?.name}` : `${g.name} taken off their team`)}>
-                      <option value="">No team yet</option>
-                      {trip!.teams!.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </select>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        )}
-
-        {ready && (
-        <section id="passes" className="desk-sec">
-          <div className="desk-head">
-            <h2>Gate guest passes</h2>
-            <span className="desk-meta">{drivers.length ? `${withCar.length} of ${drivers.length} drivers added a car` : "Nobody driving yet"}</span>
-          </div>
-          <p className="desk-sub muted">Golfers who picked Driving on their profile, with their car, for a gate pass or parking. Only you see plates.</p>
-          {drivers.length > 0 && (
-            <>
-              <ul className="desk-list">
-                {drivers.map((g) => (
-                  <li key={g.id} className="desk-row">
-                    <div className="desk-row-top">
-                      <span className={carLine(g) ? "road-check on" : "road-check"} aria-hidden="true">{carLine(g) ? "✓" : ""}</span>
-                      <span className="desk-name">{g.name}</span>
-                      <Link className="desk-btn" href={`/profile?g=${g.id}`}>{carLine(g) ? "Edit" : "Add car"}</Link>
-                    </div>
-                    <p className="desk-pass">{carLine(g) || "Car details to come"}{g.profiles?.arrival ? <span> · arriving {arrivalLabel(g.profiles.arrival)}</span> : null}</p>
-                  </li>
-                ))}
-              </ul>
-              <button className="desk-btn solid" onClick={() => copy(passText, "Guest pass list copied")}>Copy list for the gate</button>
-            </>
-          )}
-        </section>
-        )}
-
-        <section id="feedback" className="desk-sec">
-          <div className="desk-head">
-            <h2>Suggestions</h2>
-            <span className="desk-meta">{unread} new · {notes.filter((n) => !n.archived).length} in the feed</span>
-            {notes.some((n) => n.archived) && (
-              <button className="desk-link" onClick={() => setShowArchived(!showArchived)}>{showArchived ? "Hide hidden" : "Hidden"}</button>
-            )}
-          </div>
-          <ul className="desk-list">
-            {visibleNotes.map((n) => (
-              <li key={n.id} className={n.read_at ? "desk-row note" : "desk-row note unread"}>
-                <div className="desk-row-top">
-                  <span className="desk-name">{n.golfer_name}</span>
-                  {!n.read_at && <span className="desk-pill new">New</span>}
-                  {n.archived && <span className="desk-pill">Hidden</span>}
-                  <span className="desk-pill votes">▲ {n.feedback_votes?.[0]?.count ?? 0}</span>
-                  <span className="desk-time">{when(n.created_at)}</span>
-                </div>
-                <p className="desk-note">{n.message}</p>
-                <div className="desk-actions">
-                  {!n.read_at && (
-                    <button className="desk-btn" onClick={() => run(supabase.from("feedback").update({ read_at: new Date().toISOString() }).eq("id", n.id), "Marked as read")}><CheckIcon />Read</button>
-                  )}
-                  {n.golfer_id && <button className="desk-btn" onClick={() => showHistory(n.golfer_id!)}><ClockIcon />History</button>}
-                  <button
-                    className="desk-btn"
-                    onClick={() => run(supabase.from("feedback").update({ archived: !n.archived, read_at: n.read_at ?? new Date().toISOString() }).eq("id", n.id), n.archived ? "Back in the feed" : "Hidden from the feed")}
-                  >
-                    <ArchiveIcon />{n.archived ? "Show in feed" : "Hide from feed"}
-                  </button>
-                </div>
-              </li>
-            ))}
-            {visibleNotes.length === 0 && <li className="desk-empty">{showArchived ? "No feedback yet." : "No suggestions yet. Posts from golfers show up here and in the feed in the Clubhouse."}</li>}
-          </ul>
-        </section>
-
-        <section id="field" className="desk-sec">
+        <section id="field" hidden={tab !== "golfers"} className="desk-sec">
           <div className="desk-head">
             <h2>Golfers &amp; dates</h2>
             <span className="desk-meta">{locked ? "Locked: " + windowLabel(locked) : `${statusCounts.in} in · ${statusCounts.maybe} maybe · ${statusCounts.invited} invited`}</span>
@@ -952,7 +727,274 @@ export default function Admin() {
           </form>
         </section>
 
-        <section id="activity" className="desk-sec">
+        {dupes.length > 0 && (
+          <section id="dupes" hidden={tab !== "golfers"} className="desk-sec desk-dupes">
+            <div className="desk-head">
+              <h2>Possible duplicates</h2>
+              <span className="desk-meta">{dupes.length === 1 ? "1 pair" : `${dupes.length} pairs`} with nearly the same name</span>
+            </div>
+            <ul className="desk-list">
+              {dupes.map(([a, b]) => {
+                const newer = new Date(a.created_at) > new Date(b.created_at) ? a.id : b.id;
+                return (
+                  <li key={pairKey(a, b)} className="desk-row">
+                    {[a, b].map((g) => (
+                      <div key={g.id} className="desk-dupe">
+                        <span className="desk-name">{g.name}{g.id === newer && <em className="desk-pill new">Newer</em>}</span>
+                        <span className="desk-time">
+                          Joined {when(g.created_at)} · {STATUS_LABEL[g.status]}
+                          {g.deposit_status === "confirmed" ? " · deposit received" : g.share_confirmed_at ? " · deposit sent" : ""}
+                          {g.profiles ? " · has a profile" : ""}
+                        </span>
+                        <button className={g.id === newer ? "desk-btn danger solid-danger" : "desk-btn danger"} onClick={() => removeGolfer(g)}><TrashIcon />Remove</button>
+                      </div>
+                    ))}
+                    <button className="desk-link" onClick={() => keepBoth(pairKey(a, b))}>Different people, keep both</button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {ready && (
+        <section id="checklist" hidden={tab !== "golfers"} className="desk-sec">
+          <div className="desk-head">
+            <h2>Golfer checklist</h2>
+            <span className="desk-meta">{allSet} of {checklist.length} all set</span>
+          </div>
+          <p className="desk-sub muted">Tick a step for anyone who's told you directly. In and Deposit update the Clubhouse for everyone. Deposit: pick Sent when it's on the way and Received once it lands. Only Received counts. The trash can removes a golfer.</p>
+          <ul className="desk-list desk-check">
+            {checklist.map((g) => {
+              const yes = answerFor(g.id) === "yes";
+              const filled = profileFilled(g);
+              const prof = filled || !!g.profile_ok;
+              return (
+                <li key={g.id} className="desk-row">
+                  <div className="desk-row-top">
+                    <span className={yes && prof ? "road-check on" : "road-check"} aria-hidden="true">{yes && prof ? "✓" : ""}</span>
+                    <span className="desk-name">{g.name}</span>
+                    <button
+                      className={yes ? "desk-tick on" : "desk-tick"}
+                      aria-pressed={yes}
+                      disabled={!lockedId}
+                      onClick={() => run(supabase.rpc("admin_set_locked_answer", { p_golfer_id: g.id, p_answer: yes ? "maybe" : "yes" }), yes ? `${g.name}: back to maybe` : `${g.name} is in`)}
+                    >In</button>
+                    <select
+                      className={`desk-tick desk-dep ${depositState(g)}`}
+                      aria-label={`Deposit for ${g.name}`}
+                      title={g.share_confirmed_at && g.share_via === "told_organizer" ? "They said they texted you" : g.share_confirmed_at && g.share_via === "app" ? "They marked it sent in the app" : undefined}
+                      value={depositState(g)}
+                      onChange={(e) => { const to = e.target.value as DepositState; run(setDeposit(g, to), `${g.name}: ${DEPOSIT_DONE[to]}`); }}
+                    >
+                      <option value="none">Deposit</option>
+                      <option value="sent">Sent</option>
+                      <option value="received">✓ Received</option>
+                    </select>
+                    <button
+                      className={prof ? "desk-tick on" : "desk-tick"}
+                      aria-pressed={prof}
+                      disabled={filled}
+                      title={filled ? "They filled in their profile" : undefined}
+                      onClick={() => run(supabase.from("golfers").update({ profile_ok: !g.profile_ok }).eq("id", g.id), g.profile_ok ? `${g.name}: profile unchecked` : `${g.name}: profile checked off`)}
+                    >Profile</button>
+                    <button className="desk-icon sm danger" aria-label={`Remove ${g.name}`} title={`Remove ${g.name}`} onClick={() => removeGolfer(g)}><TrashIcon /></button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+        )}
+
+        {ready && (
+        <section id="arrivals" hidden={tab !== "golfers"} className="desk-sec">
+          <div className="desk-head">
+            <h2>Thursday arrivals</h2>
+            <span className="desk-meta">{scrambleCount} in for the scramble (arriving by 5 PM)</span>
+          </div>
+          <ul className="desk-list">
+            {byArrival.map((w) => (
+              <li key={w.id} className="desk-row">
+                <div className="desk-row-top">
+                  <span className={w.scramble && w.people.length ? "road-check on" : "road-check"} aria-hidden="true">{w.scramble && w.people.length ? "✓" : ""}</span>
+                  <span className="desk-name">{w.long}</span>
+                  <span className="desk-tally"><b>{w.people.length}</b></span>
+                </div>
+                {w.people.length > 0 && <p className="desk-pass">{w.people.map((g) => g.name).join(", ")}</p>}
+              </li>
+            ))}
+          </ul>
+          {noArrival.length > 0 && <p className="desk-sub muted">No arrival time yet: {noArrival.map((g) => g.name).join(", ")}.</p>}
+        </section>
+        )}
+
+        {ready && (
+        <section id="captains" hidden={tab !== "cup"} className="desk-sec">
+          <div className="desk-head">
+            <h2>Team captains</h2>
+            <span className="desk-meta">{captainsSet ? "Set by you" : "Three lowest handicaps"}</span>
+          </div>
+          <p className="desk-sub muted">Captains are the three lowest handicaps. You can manage and override the picks as needed, for example if someone doesn&apos;t want to be captain.</p>
+          {(() => {
+            // Handicaps: The Cup names captains only once everyone going has one. Add any that are missing here.
+            const missing = goingList.filter((g) => hcpOf(g) === null);
+            return (
+              <div className="desk-hcp">
+                <p className="desk-sub"><b>{goingList.length - missing.length} of {goingList.length}</b> handicaps in.{missing.length ? " The Cup shows captains once everyone has one." : " Captains now show on The Cup."}</p>
+                {missing.length > 0 && (
+                  <ul className="desk-list">
+                    {missing.map((g) => (
+                      <li key={g.id} className="desk-row">
+                        <div className="desk-row-top">
+                          <span className="road-check" aria-hidden="true" />
+                          <span className="desk-name">{g.name}</span>
+                          <Link className="desk-btn" href={`/profile?g=${g.id}`}>Add handicap</Link>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })()}
+          {captains.length === 0 ? (
+            <p className="desk-sub">Captains fill in here once golfers add a handicap to their profile.</p>
+          ) : (
+            <ul className="desk-list">
+              {[0, 1, 2].map((slot) => {
+                const g = captains[slot];
+                return (
+                  <li key={slot} className="desk-row">
+                    <div className="desk-row-top">
+                      <span className={g ? "road-check on" : "road-check"} aria-hidden="true">{slot + 1}</span>
+                      <select className="desk-select desk-captain" aria-label={`Captain ${slot + 1}`} value={g?.id ?? ""}
+                        onChange={(e) => e.target.value && swapCaptain(slot, e.target.value)}>
+                        {!g && <option value="">Pick a captain</option>}
+                        {pool.map((x) => (
+                          <option key={x.id} value={x.id} disabled={x.id !== g?.id && captains.some((c) => c.id === x.id)}>{x.name} · {hcpLabel(x)}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {captainsSet && (
+            <button className="desk-link" onClick={() => run(supabase.from("trips").update({ captains: null }).eq("id", trip!.id), "Captains back to the three lowest handicaps")}>Go back to the three lowest handicaps</button>
+          )}
+        </section>
+        )}
+
+        {ready && (
+        <section id="teams" hidden={tab !== "cup"} className="desk-sec">
+          <div className="desk-head">
+            <h2>Teams</h2>
+            <span className="desk-meta">{(trip?.teams?.length ?? 0) ? `${goingList.filter((g) => g.team).length} of ${goingList.length} drafted` : "Name the teams after the draw"}</span>
+          </div>
+          <p className="desk-sub muted">After Thursday&apos;s draw, name the three teams and put each golfer on one. The Teams view on The Cup updates as you go.</p>
+          <form
+            className="desk-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const teams = teamNames.map((n, i) => ({ id: `t${i + 1}`, name: n.trim() || `Team ${i + 1}` }));
+              run(supabase.from("trips").update({ teams }).eq("id", trip!.id), "Team names saved");
+            }}
+          >
+            <div className="desk-form-row three">
+              {teamNames.map((n, i) => (
+                <label key={i}>Team {i + 1}<input className="desk-input" value={n} maxLength={30} onChange={(e) => setTeamNames(teamNames.map((x, j) => (j === i ? e.target.value : x)))} /></label>
+              ))}
+            </div>
+            <button className="desk-btn solid" type="submit">{trip?.teams?.length ? "Update team names" : "Save team names"}</button>
+          </form>
+          {(trip?.teams?.length ?? 0) > 0 && (
+            <ul className="desk-list">
+              {[...goingList].sort((x, y) => (hcpOf(x) ?? 99) - (hcpOf(y) ?? 99)).map((g) => (
+                <li key={g.id} className="desk-row">
+                  <div className="desk-row-top">
+                    <span className={g.team ? "road-check on" : "road-check"} aria-hidden="true">{g.team ? "✓" : ""}</span>
+                    <span className="desk-name">{g.name}{captains.some((c) => c.id === g.id) && <em className="desk-pill new">Captain</em>}</span>
+                    <select className="desk-select" aria-label={`Team for ${g.name}`} value={g.team ?? ""}
+                      onChange={(e) => run(supabase.from("golfers").update({ team: e.target.value || null }).eq("id", g.id), e.target.value ? `${g.name} is on ${trip!.teams!.find((t) => t.id === e.target.value)?.name}` : `${g.name} taken off their team`)}>
+                      <option value="">No team yet</option>
+                      {trip!.teams!.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        )}
+
+        {ready && (
+        <section id="passes" hidden={tab !== "golfers"} className="desk-sec">
+          <div className="desk-head">
+            <h2>Gate guest passes</h2>
+            <span className="desk-meta">{drivers.length ? `${withCar.length} of ${drivers.length} drivers added a car` : "Nobody driving yet"}</span>
+          </div>
+          <p className="desk-sub muted">Golfers who picked Driving on their profile, with their car, for a gate pass or parking. Only you see plates.</p>
+          {drivers.length > 0 && (
+            <>
+              <ul className="desk-list">
+                {drivers.map((g) => (
+                  <li key={g.id} className="desk-row">
+                    <div className="desk-row-top">
+                      <span className={carLine(g) ? "road-check on" : "road-check"} aria-hidden="true">{carLine(g) ? "✓" : ""}</span>
+                      <span className="desk-name">{g.name}</span>
+                      <Link className="desk-btn" href={`/profile?g=${g.id}`}>{carLine(g) ? "Edit" : "Add car"}</Link>
+                    </div>
+                    <p className="desk-pass">{carLine(g) || "Car details to come"}{g.profiles?.arrival ? <span> · arriving {arrivalLabel(g.profiles.arrival)}</span> : null}</p>
+                  </li>
+                ))}
+              </ul>
+              <button className="desk-btn solid" onClick={() => copy(passText, "Guest pass list copied")}>Copy list for the gate</button>
+            </>
+          )}
+        </section>
+        )}
+
+        <section id="feedback" hidden={tab !== "messages"} className="desk-sec">
+          <div className="desk-head">
+            <h2>Suggestions</h2>
+            <span className="desk-meta">{unread} new · {notes.filter((n) => !n.archived).length} in the feed</span>
+            {notes.some((n) => n.archived) && (
+              <button className="desk-link" onClick={() => setShowArchived(!showArchived)}>{showArchived ? "Hide hidden" : "Hidden"}</button>
+            )}
+          </div>
+          <ul className="desk-list">
+            {visibleNotes.map((n) => (
+              <li key={n.id} className={n.read_at ? "desk-row note" : "desk-row note unread"}>
+                <div className="desk-row-top">
+                  <span className="desk-name">{n.golfer_name}</span>
+                  {!n.read_at && <span className="desk-pill new">New</span>}
+                  {n.archived && <span className="desk-pill">Hidden</span>}
+                  <span className="desk-pill votes">▲ {n.feedback_votes?.[0]?.count ?? 0}</span>
+                  <span className="desk-time">{when(n.created_at)}</span>
+                </div>
+                <p className="desk-note">{n.message}</p>
+                <div className="desk-actions">
+                  {!n.read_at && (
+                    <button className="desk-btn" onClick={() => run(supabase.from("feedback").update({ read_at: new Date().toISOString() }).eq("id", n.id), "Marked as read")}><CheckIcon />Read</button>
+                  )}
+                  {n.golfer_id && <button className="desk-btn" onClick={() => showHistory(n.golfer_id!)}><ClockIcon />History</button>}
+                  <button
+                    className="desk-btn"
+                    onClick={() => run(supabase.from("feedback").update({ archived: !n.archived, read_at: n.read_at ?? new Date().toISOString() }).eq("id", n.id), n.archived ? "Back in the feed" : "Hidden from the feed")}
+                  >
+                    <ArchiveIcon />{n.archived ? "Show in feed" : "Hide from feed"}
+                  </button>
+                </div>
+              </li>
+            ))}
+            {visibleNotes.length === 0 && <li className="desk-empty">{showArchived ? "No feedback yet." : "No suggestions yet. Posts from golfers show up here and in the feed in the Clubhouse."}</li>}
+          </ul>
+        </section>
+
+
+        <section id="activity" hidden={tab !== "messages"} className="desk-sec">
           <div className="desk-head">
             <h2>Activity</h2>
             <select className="desk-select" value={who} onChange={(e) => { setWho(e.target.value); setActivityLimit(20); }} aria-label="Filter activity">
@@ -984,7 +1026,7 @@ export default function Admin() {
           )}
         </section>
 
-        <details className="desk-sec desk-settings" id="settings">
+        <details className="desk-sec desk-settings" id="settings" hidden={tab !== "settings"}>
           <summary className="desk-head"><h2>Passcode</h2><span className="desk-meta">{settings.passcode ? "On" : "Off"}</span></summary>
           <form
             className="desk-form"
