@@ -154,6 +154,13 @@ export default function Admin() {
   }, [load]);
 
   // Runs a change, shows any error, then refreshes the lists.
+  // Rebuilds the Area map around the house and the courses (see app/api/map). Runs in the background.
+  async function rebuildMap() {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (token) fetch("/api/map", { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+  }
+
   async function run(change: PromiseLike<{ error: { message: string; code?: string } | null }>, done?: string) {
     setError("");
     if (preview.current) {
@@ -302,7 +309,6 @@ export default function Admin() {
     { step: "look", label: "Colors & logo", done: has("theme") },
     { step: "courses", label: "Scorecards", done: has("courses") },
     { step: "lodging", label: "Lodging", done: has("lodging") },
-    { step: "map", label: "Map", done: has("places") },
   ];
 
   return (
@@ -387,7 +393,6 @@ export default function Admin() {
                 { step: "group", label: "Group & dates", sub: `${trip?.max_golfers ?? "–"} spots · ${windows.length} date option${windows.length === 1 ? "" : "s"}` },
                 { step: "schedule", label: "Schedule", sub: `${setup.rounds.length} rounds · ${cupNumbers(setup.rounds).maxPoints} points to win` },
                 { step: "courses", label: "Scorecards", sub: setup.courses.map((c) => c.name).join(", ") },
-                { step: "map", label: "Map", sub: `${setup.places.length} pin${setup.places.length === 1 ? "" : "s"} around ${setup.origin.name.toLowerCase()}` },
                 { step: "lodging", label: "Lodging example", sub: setup.lodging.name },
               ].map((r) => (
                 <li key={r.step} className="desk-row">
@@ -514,7 +519,8 @@ export default function Admin() {
               onSubmit={(e) => {
                 e.preventDefault();
                 const clean = Object.fromEntries(Object.entries(house).map(([k, v]) => [k, (v ?? "").trim()]).filter(([, v]) => v));
-                run(supabase.from("trips").update({ house: clean }).eq("id", trip!.id), "House details saved. They show on the Lodging tab once it's marked booked.");
+                run(supabase.from("trips").update({ house: clean }).eq("id", trip!.id), "House details saved. They show on the Lodging tab once it's marked booked.")
+                  .then(() => { if (clean.address) rebuildMap(); }); // the map centers on the house and measures drives from it
               }}
             >
               <label>House name<input className="desk-input" value={house.name ?? ""} maxLength={80} onChange={(e) => setHouse({ ...house, name: e.target.value })} /></label>

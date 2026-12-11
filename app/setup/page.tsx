@@ -10,7 +10,6 @@ import LookStep from "@/components/setup/LookStep";
 import GroupStep from "@/components/setup/GroupStep";
 import ScheduleStep from "@/components/setup/ScheduleStep";
 import CoursesStep from "@/components/setup/CoursesStep";
-import MapStep from "@/components/setup/MapStep";
 import LodgingStep from "@/components/setup/LodgingStep";
 import DoneStep from "@/components/setup/DoneStep";
 import type { Sections, StepProps, TripRow } from "@/components/setup/types";
@@ -21,7 +20,7 @@ import { TRIP_SLUG, type DateWindow } from "@/lib/board";
 
 // The setup wizard: a few short steps that fill in the trip's names, look, dates, schedule, scorecards, map and
 // lodging. Each step saves on its own (to trips.settings and the trip row), so you can stop and come back.
-// The Trip desk links to each step to change it later. /setup?step=map opens a step directly.
+// The Trip desk links to each step to change it later. /setup?step=courses opens a step directly.
 export default function Setup() {
   const [preview, setPreview] = useState<boolean | null>(null);
   useEffect(() => {
@@ -81,12 +80,21 @@ function Wizard({ preview }: { preview: boolean }) {
     if (token) await fetch("/api/refresh", { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
   };
 
+  const buildMap = async () => {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (token) fetch("/api/map", { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+  };
+
   const save: StepProps["save"] = async (patch: Partial<Sections>, cols = {}) => {
     if (!trip) return false;
     setError("");
     setSaving(true);
-    const settings = { ...trip.settings, ...patch };
+    let settings = { ...trip.settings, ...patch };
     if (!preview) {
+      // Start from what's saved right now (the map is filled in by the server in the background), then this step.
+      const fresh = await supabase.from("trips").select("settings").eq("id", trip.id).single();
+      if (!fresh.error && fresh.data) settings = { ...((fresh.data.settings as Record<string, unknown>) ?? {}), ...patch };
       const { error } = await supabase.from("trips").update({ settings, ...cols }).eq("id", trip.id);
       if (error) {
         setSaving(false);
@@ -94,6 +102,8 @@ function Wizard({ preview }: { preview: boolean }) {
         return false;
       }
       await refreshSite();
+      // The trip's place, scorecards and schedule decide the Area map, so rebuild it (in the background).
+      if ("site" in patch || "courses" in patch || "rounds" in patch) buildMap();
     }
     setTrip({ ...trip, ...cols, settings } as TripRow);
     setSaving(false);
@@ -155,7 +165,6 @@ function Wizard({ preview }: { preview: boolean }) {
             {step === "group" && <GroupStep {...props} />}
             {step === "schedule" && <ScheduleStep {...props} />}
             {step === "courses" && <CoursesStep {...props} />}
-            {step === "map" && <MapStep {...props} />}
             {step === "lodging" && <LodgingStep {...props} />}
             {step === "done" && <DoneStep {...props} go={go} />}
           </div>

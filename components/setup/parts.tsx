@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Backdrop, { Flag } from "@/components/Backdrop";
 import { supabase } from "@/lib/supabase";
-import { estimateDrive, findAddress, parseLatLon } from "@/lib/setup";
 
 export type Auth = "checking" | "signed-out" | "not-admin" | "admin";
 
@@ -156,49 +155,13 @@ export function Num({ label, value, onChange, min, max, step = 1, hint }: {
   );
 }
 
-// Where something is: type an address and tap Find, or paste coordinates or a map link.
-export function SpotPicker({ lat, lon, onPick, from }: {
-  lat: number; lon: number; onPick: (p: { lat: number; lon: number; miles?: number; minutes?: number }) => void; from?: { lat: number; lon: number };
-}) {
-  const [q, setQ] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const set = lat !== 0 || lon !== 0;
-  const find = async () => {
-    if (!q.trim()) return;
-    setNote("");
-    const pasted = parseLatLon(q);
-    let hit: { lat: number; lon: number; label?: string } | null = pasted;
-    if (!hit) {
-      setBusy(true);
-      try { hit = await findAddress(q.trim()); } catch { hit = null; }
-      setBusy(false);
-    }
-    if (!hit) { setNote("Couldn't find that. Try a fuller address, or paste the numbers from Google Maps (right-click the spot)."); return; }
-    onPick({ lat: hit.lat, lon: hit.lon, ...(from ? estimateDrive(from, hit) : {}) });
-    setNote(hit.label ? `Found: ${hit.label}` : "Spot set.");
-    setQ("");
-  };
-  return (
-    <div className="setup-spot">
-      <span className="setup-spot-label">Location {set ? <b>{lat.toFixed(4)}, {lon.toFixed(4)}</b> : <em>not set yet</em>}</span>
-      <div className="desk-inline">
-        <input className="desk-input" value={q} placeholder="Address, or paste a map link" onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); find(); } }} aria-label="Address or map link" />
-        <button type="button" className="desk-btn" disabled={busy} onClick={find}>{busy ? "Finding…" : "Find"}</button>
-      </div>
-      {note && <small className="setup-hint">{note}</small>}
-    </div>
-  );
-}
-
 // The bottom of each step: save and go on, or skip it for now.
-export function StepFoot({ onSave, onSkip, saving, saveLabel = "Save and continue" }: {
-  onSave: () => void; onSkip?: () => void; saving: boolean; saveLabel?: string;
+export function StepFoot({ onSave, onSkip, saving, saveLabel = "Save and continue", skipLabel = "Skip for now" }: {
+  onSave: () => void; onSkip?: () => void; saving: boolean; saveLabel?: string; skipLabel?: string;
 }) {
   return (
     <div className="setup-foot">
-      {onSkip && <button type="button" className="desk-btn" onClick={onSkip}>Skip for now</button>}
+      {onSkip && <button type="button" className="desk-btn" onClick={onSkip}>{skipLabel}</button>}
       <button type="button" className="desk-btn solid" disabled={saving} onClick={onSave}>{saving ? "Saving…" : saveLabel}</button>
     </div>
   );

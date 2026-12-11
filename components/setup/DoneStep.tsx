@@ -7,7 +7,7 @@ import type { StepProps } from "@/components/setup/types";
 
 // Which saved sections each step fills, so the summary can show what's done.
 const FILLS: Partial<Record<StepId, string[]>> = {
-  names: ["site"], look: ["theme"], schedule: ["rounds"], courses: ["courses"], map: ["origin", "places"], lodging: ["lodging"],
+  names: ["site"], look: ["theme"], schedule: ["rounds"], courses: ["courses"], lodging: ["lodging"],
 };
 
 // The end: what's set, and the links to send and to run the trip.

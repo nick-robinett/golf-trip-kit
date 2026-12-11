@@ -1,7 +1,6 @@
 // Helpers for the setup wizard (/setup): blank items to add, checks before saving, and finding a spot on the map.
 import type { Round } from "@/lib/cup";
 import type { Course, Hole, Tee } from "@/lib/courses";
-import type { Place } from "@/lib/places";
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
@@ -12,7 +11,6 @@ export const STEPS = [
   { id: "group", label: "Group & dates" },
   { id: "schedule", label: "Schedule" },
   { id: "courses", label: "Scorecards" },
-  { id: "map", label: "Map" },
   { id: "lodging", label: "Lodging" },
   { id: "done", label: "Done" },
 ] as const;
@@ -51,10 +49,6 @@ export function blankCourse(taken: string[]): Course {
   return { id: newId("course", taken), name: "", kind: "", par: 72, tees: [blankTee()], holes: blankHoles(18) };
 }
 
-export function blankPlace(cat: Place["cat"] = "golf"): Place {
-  return { name: "", cat, kind: "", lat: 0, lon: 0, minutes: 0, miles: 0 };
-}
-
 // What's wrong with a scorecard, in plain words (empty when it's fine to save).
 export function courseProblems(c: Course): string[] {
   const out: string[] = [];
@@ -77,28 +71,6 @@ export function courseProblems(c: Course): string[] {
     if (bad(t.men) || (t.women && bad(t.women))) out.push(`${name}, ${t.name || "a tee"}: rating is usually 30–80 and slope 55–155.`);
   }
   return out;
-}
-
-// A spot from what people paste: "36.51, -93.02", or a Google Maps / OpenStreetMap link with the numbers in it.
-export function parseLatLon(text: string): { lat: number; lon: number } | null {
-  const m =
-    text.match(/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/) ?? // google.com/maps/...@36.5,-93.0,15z
-    text.match(/[?&](?:q|ll|query|mlat)=(-?\d+(?:\.\d+)?)(?:,|%2C|&mlon=)\s*(-?\d+(?:\.\d+)?)/i) ??
-    text.match(/#map=\d+\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/) ?? // openstreetmap.org/#map=15/36.5/-93.0
-    text.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*$/);
-  if (!m) return null;
-  const lat = Number(m[1]), lon = Number(m[2]);
-  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
-}
-
-// Looks up an address on OpenStreetMap's free search (one request per tap). Null when nothing matches.
-export async function findAddress(q: string): Promise<{ lat: number; lon: number; label: string } | null> {
-  const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`, {
-    headers: { Accept: "application/json" },
-  });
-  if (!res.ok) return null;
-  const hit = (await res.json())[0];
-  return hit ? { lat: Number(hit.lat), lon: Number(hit.lon), label: hit.display_name as string } : null;
 }
 
 // A rough drive from the house: straight-line distance plus a third for roads, at about 40 mph.

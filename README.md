@@ -15,7 +15,7 @@ deposit and fills in a golfer profile. You run it all from the Trip desk.
 | Area map | `/green-book` | Courses, food, supplies and airports, with drive times from the house |
 | Lodging | `/lodging` | Where you're staying, with directions once it's booked |
 | Profile | `/profile` | Handicap, travel plans and shirt size for each golfer |
-| Trip setup | `/setup` | Organizer: a few short steps for the trip's names, colors and logo, dates, schedule, scorecards, map and lodging |
+| Trip setup | `/setup` | Organizer: a few short steps for the trip's names, colors and logo, dates, schedule, scorecards and lodging |
 | Trip desk | `/admin` | Organizer dashboard: golfers, dates, deposits, costs, teams, suggestions and an activity log |
 
 ## Set it up
@@ -29,7 +29,7 @@ About 10 minutes, no coding. You'll need free accounts at [GitHub](https://githu
 
 2. **Set it up:** open `/setup` on your site and make your organizer login (an email and a password). The first
    person to do this runs the trip, so do it right away. A few short steps fill in the trip's name, colors and logo, dates, schedule,
-   scorecards, map and lodging. Then join at `/welcome` like everyone else, and send the link to the group.
+   scorecards and lodging (the Area map builds itself from your destination, courses and booked house). Then join at `/welcome` like everyone else, and send the link to the group.
 
 Want to change the code later? It's in your own GitHub copy, and every change you push goes live on its own.
 
@@ -66,7 +66,7 @@ values in these files, so a brand-new site works before setup:
 | Rounds, formats and points | `rounds` | `lib/cup.ts` |
 | Flights and the team draw | `flights`, `draw` | `lib/cup.ts` |
 | Scorecards (par, stroke index, tees, rating and slope) | `courses` | `lib/courses.ts` (a par-72 template) |
-| Where drive times start, map pins | `origin`, `places` | `lib/places.ts` (demo pins) |
+| Area map: center and pins (built automatically, see `app/api/map`) | `origin`, `places` | `lib/places.ts` (demo pins until setup) |
 | Lodging example and photos | `lodging` | `lib/lodging.ts`, `public/lodging/` |
 | Colors (five presets, or your own accent) and logo | `theme` | `lib/theme.ts` (Midnight, no logo) |
 | Background photos | | `public/photos/` (The Cup and the Area map); other pages use a drawing in your colors |

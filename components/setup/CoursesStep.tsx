@@ -44,7 +44,7 @@ export default function CoursesStep({ s, save, next, saving, fail }: StepProps) 
 
   return (
     <>
-      <p className="setup-lede">The scorecards golfers keep score on. Copy par, stroke index and each tee&apos;s rating and slope from the course&apos;s card or website.</p>
+      <p className="setup-lede">Optional. Name the courses you&apos;re playing and they go on the Area map by themselves. Until you add a course&apos;s exact card, scoring uses a standard par-72 card, which is fine unless you want exact handicap strokes.</p>
       <ul className="setup-list">
         {courses.map((c, i) => (
           <li key={c.id} className="setup-card">
@@ -68,6 +68,8 @@ export default function CoursesStep({ s, save, next, saving, fail }: StepProps) 
                   </label>
                 </div>
 
+                <details className="desk-details">
+                <summary>Exact scorecard (optional): par, stroke index, rating and slope</summary>
                 <h4 className="setup-mini">Holes</h4>
                 <div className="setup-holes" role="table" aria-label={`${c.name || "Course"} holes`}>
                   <div className="setup-holes-row head" role="row"><span>Hole</span><span>Par</span><span>Index (men)</span><span>Index (women)</span></div>
@@ -127,6 +129,7 @@ export default function CoursesStep({ s, save, next, saving, fail }: StepProps) 
                     ))}
                   </div>
                 </details>
+                </details>
 
                 <div className="desk-actions">
                   <button type="button" className="desk-btn danger" onClick={() => {
@@ -140,7 +143,7 @@ export default function CoursesStep({ s, save, next, saving, fail }: StepProps) 
         ))}
       </ul>
       <button type="button" className="desk-btn wide" onClick={() => { const c = blankCourse(courses.map((x) => x.id)); setCourses([...courses, c]); setOpen(c.id); }}>Add a course</button>
-      <StepFoot onSave={submit} onSkip={next} saving={saving} />
+      <StepFoot onSave={submit} onSkip={next} saving={saving} skipLabel="Skip: use the standard card" />
     </>
   );
 }
