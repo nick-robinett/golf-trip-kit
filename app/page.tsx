@@ -14,7 +14,7 @@ import SuggestionBox from "@/components/SuggestionBox";
 import { adoptOrganizerToken } from "@/lib/viewer";
 import { Badge } from "@/components/Brand";
 import { useSettings } from "@/components/Settings";
-import { itinerary } from "@/lib/settings";
+import { itinerary, tripSpan } from "@/lib/settings";
 import { supabase } from "@/lib/supabase";
 import {
   TRIP_SLUG, type Board, type Golfer, type Me,
@@ -27,7 +27,9 @@ const ORDER = { in: 0, maybe: 1, invited: 2, out: 3 } as const;
 export default function Home() {
   const settings = useSettings();
   const { site: SITE, ORGANIZER } = settings;
-  const plan = itinerary(settings);
+  // The day-by-day plan only once setup has saved the rounds; a new site doesn't guess the days.
+  const plan = settings.scheduled ? itinerary(settings) : [];
+  const span = tripSpan(settings);
   const [board, setBoard] = useState<Board | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
@@ -188,9 +190,9 @@ export default function Home() {
         {locked ? (
           null
         ) : (
-          <p className="lede rise d1">A golf trip, Thursday to Sunday.</p>
+          (span || settings.saved) && <p className="lede rise d1">{span ? `A golf trip, ${span}.` : `A golf trip to ${SITE.place}.`}</p>
         )}
-        {!locked && <ul className="itinerary rise d1">
+        {!locked && plan.length > 0 && <ul className="itinerary rise d1">
           {plan.map((d, i) => (
             <li key={d.day} data-golfer-row={i === 0 ? true : undefined}>{i === 0 ? <FlagHole /> : <Flag />}<span><b>{d.label}:</b> {d.text}</span></li>
           ))}
@@ -336,7 +338,7 @@ export default function Home() {
           <p className="field-hint">Tap a golfer to see their profile.</p>
         </section>
 
-        {locked && (
+        {locked && plan.length > 0 && (
           <section>
             <p className="hole">Hole 3</p>
             <h2>The plan</h2>

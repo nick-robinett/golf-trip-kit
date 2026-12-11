@@ -85,7 +85,7 @@ type View = (typeof VIEWS)[number]["id"];
 // The tournament tab: how the weekend's two championships play out, and who's on whose team.
 export default function CupPage() {
   const [view, setView] = useState<View>("schedule");
-  const { site: SITE, rounds: ROUNDS, flights: FLIGHTS, draw: DRAW } = useSettings();
+  const { site: SITE, rounds: ROUNDS, flights: FLIGHTS, draw: DRAW, scheduled } = useSettings();
   const { totalHoles: TOTAL_HOLES, individualHoles: INDIVIDUAL_HOLES, maxPoints: MAX_POINTS, pointRounds: POINT_ROUNDS, places: PLACES } = cupNumbers(ROUNDS);
   const titleId = titleRoundId(ROUNDS);
   // The weekend in one line, from the schedule: when teams are drawn and which days play for points.
@@ -121,8 +121,8 @@ export default function CupPage() {
           <MeButton />
         </div>
         <h1 className="gb-title">The <em>Cup</em></h1>
-        <p className="lede">{LEDE}</p>
-        {view === "teams" || view === "scores" ? <CupPulse /> : <div className="stats panel cup-stats" style={{ ["--cells" as string]: 3 }}>
+        <p className="lede">{scheduled ? LEDE : "The rounds, the formats and the teams show up here once the schedule is planned."}</p>
+        {!scheduled ? null : view === "teams" || view === "scores" ? <CupPulse /> : <div className="stats panel cup-stats" style={{ ["--cells" as string]: 3 }}>
           <div className="stat"><b>{TOTAL_HOLES}</b><span>Holes</span></div>
           <div className="stat"><b>{POINT_ROUNDS}</b><span>Points rounds</span></div>
           <div className="stat"><b>1</b><span>Trophy</span></div>
@@ -130,6 +130,12 @@ export default function CupPage() {
       </header>
 
       <main className="wrap cup-main">
+        {!scheduled ? (
+          <div className="panel setup-banner">
+            <p><b>No schedule yet.</b> The organizer picks the days and formats in setup.</p>
+            <Link className="btn small" href="/setup?step=schedule">Plan it</Link>
+          </div>
+        ) : <>
         <div className="chips cup-chips" role="tablist" aria-label="The Cup">
           {VIEWS.map((v) => (
             <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? "chip on" : "chip"} onClick={() => pick(v.id)}>
@@ -249,6 +255,7 @@ export default function CupPage() {
           <p className="gb-note">Tap a round for the course and who you&apos;re playing with. Courses are to be confirmed once tee times are&nbsp;booked.</p>
         </section>
 
+        </>}
         </>}
       </main>
 

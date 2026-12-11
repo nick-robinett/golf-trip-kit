@@ -33,7 +33,7 @@ type Trip = {
   rsvp_deadline?: string | null; cost_lines?: CostLine[]; deposit_cents?: number | null; deposit_due?: string | null;
   pay_note?: string | null; announcement?: string | null; announcement_at?: string | null; house?: House;
   captains?: string[] | null; // set by the organizer; empty = the three lowest handicaps
-  teams?: { id: string; name: string }[]; // The Cup teams, named here after the Thursday draw
+  teams?: { id: string; name: string }[]; // The Cup teams, named here after the team draw
   settings?: Record<string, unknown>; // what Trip setup has saved (see lib/settings.ts)
 };
 type GolferRow = { id: string; name: string; status: Status; token: string; team?: string | null; created_at: string; responded_at: string | null; deposit_status?: "none" | "sent" | "confirmed"; profile_ok?: boolean; share_confirmed_at?: string | null; share_via?: string | null; profiles?: { handicap_index: number | null; phone: string | null; travel: string | null; arrival?: string | null; vehicle?: { car?: string; color?: string; plate?: string; plate_state?: string } | null } | null };
@@ -265,7 +265,7 @@ export default function Admin() {
   };
   const dupes = findDupes(golfers).filter(([a, b]) => !keptPairs.includes(pairKey(a, b)));
 
-  // Thursday arrivals: who's at the house in time for the welcome scramble.
+  // Arrivals: who's at the house by 5 PM on arrival day.
   const goingList = golfers.filter((g) => g.status === "in" || g.status === "maybe");
   const byArrival = ARRIVALS.map((w) => ({ ...w, people: goingList.filter((g) => g.profiles?.arrival === w.id) }));
   const scrambleCount = byArrival.filter((w) => w.scramble).reduce((n, w) => n + w.people.length, 0);
@@ -825,8 +825,8 @@ export default function Admin() {
         {ready && (
         <section id="arrivals" hidden={tab !== "golfers"} className="desk-sec">
           <div className="desk-head">
-            <h2>Thursday arrivals</h2>
-            <span className="desk-meta">{scrambleCount} in for the scramble (arriving by 5 PM)</span>
+            <h2>Arrivals</h2>
+            <span className="desk-meta">{scrambleCount} there by 5 PM</span>
           </div>
           <ul className="desk-list">
             {byArrival.map((w) => (
@@ -908,7 +908,7 @@ export default function Admin() {
             <h2>Teams</h2>
             <span className="desk-meta">{(trip?.teams?.length ?? 0) ? `${goingList.filter((g) => g.team).length} of ${goingList.length} drafted` : "Name the teams after the draw"}</span>
           </div>
-          <p className="desk-sub muted">After Thursday&apos;s draw, name the three teams and put each golfer on one. The Teams view on The Cup updates as you go.</p>
+          <p className="desk-sub muted">After the team draw, name the three teams and put each golfer on one. The Teams view on The Cup updates as you go.</p>
           <form
             className="desk-form"
             onSubmit={(e) => {

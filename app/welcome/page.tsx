@@ -11,6 +11,7 @@ import {
   clearToken, costShare, dollarRange, getPasscode, getToken, leaders, rankWindows, setToken, splitName, windowDays, windowLabel,
 } from "@/lib/board";
 import { useSettings } from "@/components/Settings";
+import { tripSpan } from "@/lib/settings";
 
 type Step = "name" | "dates" | "done";
 
@@ -21,7 +22,9 @@ const ANSWER_LABEL: Record<Answer, string> = { yes: "Can go", maybe: "Maybe", no
 const RSVP_LABEL: Record<Answer, string> = { yes: "I’m in", maybe: "Maybe", no: "Can’t make it" };
 
 export default function Welcome() {
-  const { site: SITE } = useSettings();
+  const settings = useSettings();
+  const { site: SITE } = settings;
+  const span = tripSpan(settings);
   const [board, setBoard] = useState<Board | null>(null);
   const [failed, setFailed] = useState(false);
   const [token, setTokenState] = useState<string | null>(null);
@@ -200,7 +203,7 @@ export default function Welcome() {
           >
             <p className="eyebrow"><Flag />Welcome</p>
             <h1>You're invited to <em>{SITE.place}.</em></h1>
-            <p className="lede">A golf trip, {lockedWindow ? windowLabel(lockedWindow) : "Thursday to Sunday"}. Add your name to claim a spot.</p>
+            <p className="lede">A golf trip{lockedWindow ? `, ${windowLabel(lockedWindow)}` : span ? `, ${span}` : ""}. Add your name to claim a spot.</p>
             <div className="controls">
               <div className="name-fields">
                 <input

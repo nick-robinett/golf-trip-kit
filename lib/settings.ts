@@ -25,6 +25,7 @@ export type TripSettings = {
   places: Place[];
   lodging: Lodging;
   theme: Theme;
+  scheduled: boolean; // true once setup saves the rounds; until then the days aren't shown anywhere
   saved: boolean; // false until the organizer saves anything in setup (the site then invites them to set it up)
 };
 
@@ -38,6 +39,7 @@ export const DEFAULT_SETTINGS: TripSettings = {
   places: PLACES,
   lodging: EXAMPLE_LODGING,
   theme: DEFAULT_THEME,
+  scheduled: false,
   saved: false,
 };
 
@@ -60,6 +62,7 @@ export function mergeSettings(raw: unknown): TripSettings {
     places: Array.isArray(s.places) ? (s.places as Place[]) : d.places,
     lodging: { ...d.lodging, ...(isObj(s.lodging) ? (s.lodging as Partial<Lodging>) : {}) },
     theme: cleanTheme(s.theme),
+    scheduled: Array.isArray(s.rounds) && s.rounds.length > 0,
     saved: Object.keys(s).length > 0,
   };
 }
@@ -84,6 +87,13 @@ export const titleRoundId = (rounds: Round[]) =>
 // Short day chips ("Thu") to full names for headings.
 const DAY_NAMES: Record<string, string> = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
 export const dayName = (day: string) => DAY_NAMES[day] ?? day;
+
+// "Thursday to Sunday", from the saved schedule; empty until there is one.
+export function tripSpan(s: Pick<TripSettings, "rounds" | "draw" | "site" | "scheduled">): string {
+  if (!s.scheduled) return "";
+  const days = itinerary(s);
+  return days.length > 1 ? `${days[0].label} to ${days[days.length - 1].label}` : days[0]?.label ?? "";
+}
 
 // The trip day by day, in plain words, from the rounds and the draw: arrival on the first day, the rounds
 // each day, the draw on its day, and leaving the day after the last round.

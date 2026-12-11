@@ -266,7 +266,7 @@ export default function ProfilePage() {
                   onClick={() => set("travel", form.travel === t.id ? "" : t.id)}>{t.label}</button>
               ))}
             </div>
-            <p className="profile-sub">Getting to {SITE.house}</p>
+            <p className="profile-sub">Getting to {SITE.house} on arrival day</p>
             <Pick options={ARRIVALS.map((a) => ({ id: a.id, label: a.label }))} value={form.arrival} onPick={(v) => set("arrival", v)} cols={2} />
             <p className="profile-hint">Check-in is 4 PM. Your best guess helps count who&apos;s in for the welcome scramble, which tees off around 5:30 if we&apos;re all in by 5.</p>
             {form.travel === "driving" && (

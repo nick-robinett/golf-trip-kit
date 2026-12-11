@@ -4,6 +4,7 @@ import "./globals.css";
 import EasterGolfer from "@/components/EasterGolfer";
 import { SettingsProvider } from "@/components/Settings";
 import { fetchSettings } from "@/lib/settings-server";
+import { tripSpan } from "@/lib/settings";
 import { cssVars, palette } from "@/lib/theme";
 
 const display = Cormorant_Garamond({
@@ -16,9 +17,11 @@ const body = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variab
 
 // The browser tab and link preview take the trip's names from its setup (trips.settings).
 export async function generateMetadata(): Promise<Metadata> {
-  const { site } = await fetchSettings();
+  const settings = await fetchSettings();
+  const { site } = settings;
+  const span = tripSpan(settings);
   const title = `${site.name} · ${site.place} ${site.year}`;
-  const description = `A golf trip to ${site.place}, Thursday to Sunday. See who's in and which dates work.`;
+  const description = `A golf trip to ${site.place}${span ? `, ${span}` : ""}. See who's in and which dates work.`;
   // The live address for link previews: Vercel's production address when it's there, else what setup saved.
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   let metadataBase: URL | undefined;

@@ -13,15 +13,14 @@ export type Golfer = { id: string; name: string; status: Status; deposit?: Depos
 // note (optional) is a short detail shown under the line, e.g. "2026 guest rate with cart, before tax".
 export type CostLine = { label: string; cents: number; cents_max?: number | null; split?: "shared" | "each"; note?: string | null };
 export type House = { name?: string; address?: string; link?: string; checkin?: string; checkout?: string; notes?: string };
-// When each golfer expects to reach the house on Thursday. Check-in is 4 PM and everyone is in
-// by Thursday night (golf starts early Friday). Windows, not times, so the organizer can count who's
-// there for the welcome scramble ("scramble" = arriving by 5 PM, for a tee time around 5:30).
+// When each golfer expects to reach the house on arrival day. Windows, not times, so the organizer can
+// count who's there for an evening round ("scramble" = arriving by 5 PM). The ids are kept as saved.
 export const CHECK_IN = "4 PM";
 export const ARRIVALS = [
-  { id: "thu_4", label: "Thu 4–5 PM", long: "Thursday 4–5 PM", scramble: true },
-  { id: "thu_5", label: "Thu 5–6 PM", long: "Thursday 5–6 PM", scramble: false },
-  { id: "thu_6", label: "Thu 6–8 PM", long: "Thursday 6–8 PM", scramble: false },
-  { id: "thu_8", label: "Thu after 8 PM", long: "Thursday after 8 PM", scramble: false },
+  { id: "thu_4", label: "4–5 PM", long: "4–5 PM on arrival day", scramble: true },
+  { id: "thu_5", label: "5–6 PM", long: "5–6 PM on arrival day", scramble: false },
+  { id: "thu_6", label: "6–8 PM", long: "6–8 PM on arrival day", scramble: false },
+  { id: "thu_8", label: "After 8 PM", long: "After 8 PM on arrival day", scramble: false },
 ] as const;
 export const arrivalLabel = (id: string | null | undefined) => ARRIVALS.find((a) => a.id === id)?.long ?? "";
 
