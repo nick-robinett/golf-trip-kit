@@ -96,7 +96,7 @@ export function SignIn({ auth, back, title = "Set up your trip" }: { auth: Auth;
         ) : (
           <>
             <p className="note">
-              {mode === "create" ? "You're the first one here, so you'll run the trip. Make a login so you can come back to the Trip desk from any device."
+              {mode === "create" ? "You're the first one here, so you run the trip. Enter your email and choose a password. You'll use them to get back in from any device."
                 : mode === "password" ? "Sign in with the email and password you made when you set up the trip."
                 : "Sign in with your email. On a new site, the first person to sign in runs the trip."}
             </p>
@@ -107,13 +107,13 @@ export function SignIn({ auth, back, title = "Set up your trip" }: { auth: Auth;
               </label>
               {mode !== "link" && (
                 <label>
-                  Password
+                  {mode === "create" ? "Choose a password" : "Password"}
                   <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                     placeholder={mode === "create" ? "At least 8 characters" : ""} autoComplete={mode === "create" ? "new-password" : "current-password"} />
                 </label>
               )}
               <button className="btn small" type="submit" disabled={busy}>
-                {busy ? "One moment…" : mode === "create" ? "Make my login" : mode === "password" ? "Sign in" : "Email me a sign-in link"}
+                {busy ? "One moment…" : mode === "create" ? "Start setting up" : mode === "password" ? "Sign in" : "Email me a sign-in link"}
               </button>
             </form>
             {mode === "password" && (

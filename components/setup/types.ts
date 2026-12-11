@@ -17,4 +17,5 @@ export type StepProps = {
   next: () => void;
   saving: boolean;
   fail: (message: string) => void;
+  preview?: boolean; // dev-only ?preview: nothing is saved
 };

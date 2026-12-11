@@ -23,6 +23,7 @@ type Trip = {
   pay_note?: string | null; announcement?: string | null; announcement_at?: string | null; house?: House;
   captains?: string[] | null; // set by the organizer; empty = the three lowest handicaps
   teams?: { id: string; name: string }[]; // The Cup teams, named here after the Thursday draw
+  settings?: Record<string, unknown>; // what Trip setup has saved (see lib/settings.ts)
 };
 type GolferRow = { id: string; name: string; status: Status; token: string; team?: string | null; created_at: string; responded_at: string | null; deposit_status?: "none" | "sent" | "confirmed"; profile_ok?: boolean; share_confirmed_at?: string | null; share_via?: string | null; profiles?: { handicap_index: number | null; phone: string | null; travel: string | null; arrival?: string | null; vehicle?: { car?: string; color?: string; plate?: string; plate_state?: string } | null } | null };
 const STATUS_LABEL: Record<Status, string> = { invited: "Invited", in: "In", maybe: "Maybe", out: "Can't make it" };
@@ -71,6 +72,7 @@ export default function Admin() {
   const [teamNames, setTeamNames] = useState<string[]>(["Team 1", "Team 2", "Team 3"]);
   const [announce, setAnnounce] = useState("");
   const [house, setHouse] = useState<House>({});
+  const [linked, setLinked] = useState(true); // is the organizer on the trip as a golfer?
   const fillDrafts = (t: Trip) => {
     setLines((t.cost_lines ?? []).map((l) => ({ label: l.label, amount: l.cents_max && l.cents_max > l.cents ? `${l.cents / 100}-${l.cents_max / 100}` : String(l.cents / 100), split: l.split === "shared" ? "shared" : "each", note: l.note ?? null })));
     setDeadline(t.rsvp_deadline ?? "");
@@ -96,6 +98,7 @@ export default function Admin() {
       return;
     }
     const tripRow = t.data as Trip;
+    supabase.rpc("admin_me").then(({ data }) => setLinked(!!data));
     const [w, g, b, fb, act] = await Promise.all([
       supabase.from("date_windows").select("*").eq("trip_id", tripRow.id).order("start_date"),
       supabase.from("golfers").select("*, profiles(handicap_index, phone, travel, arrival, vehicle)").eq("trip_id", tripRow.id).order("created_at"),
@@ -278,6 +281,30 @@ export default function Admin() {
   const selGolfer = selected?.kind === "golfer" ? golfers.find((g) => g.id === selected.id) ?? null : null;
   const selDate = selected?.kind === "date" ? windows.find((w) => w.id === selected.id) ?? null : null;
 
+  // What's left before the trip is ready to run (the desk's first section until it's all done).
+  const savedKeys = Object.keys(trip?.settings ?? {});
+  const has = (k: string) => savedKeys.includes(k);
+  const go = (href: string, label = "Set up") => href.startsWith("#")
+    ? <a className="desk-link" href={href}>{label}</a>
+    : <Link className="desk-link" href={href}>{label}</Link>;
+  const todo = [
+    { label: "Name your trip", done: has("site"), why: "Its name, where you're going and your first name.", action: go("/setup?step=names") },
+    { label: "Dates to vote on", done: windows.length > 0 && has("site"), why: "Two or three weekends the group picks from.", action: go("/setup?step=group") },
+    { label: "Plan the golf", done: has("rounds"), why: "The rounds and how the Cup is scored. A starter plan is there if you skip it.", action: go("/setup?step=schedule") },
+    { label: "Add the costs", done: (trip?.cost_lines ?? []).length > 0, why: "Lodging and green fees, so everyone sees their share.", action: go("#money", "Add") },
+    { label: "Set when deposits are due", done: !!trip?.deposit_due, why: "Golfers see the date on their checklist.", action: go("#road", "Set") },
+    { label: "You're on the trip", done: linked, why: "Join like everyone else, so you count in the field.", action: go("/welcome", "Join") },
+    { label: "Invite the group", done: golfers.length > 1, always: true, why: "Send everyone the link. They join with just their name.",
+      action: <button type="button" className="desk-link" onClick={() => copy(`${origin}/welcome`, "Invite link copied. Send it to the group.")}>Copy link</button> },
+  ];
+  const ready = todo.every((t) => t.done);
+  const extras = [
+    { step: "look", label: "Colors & logo", done: has("theme") },
+    { step: "courses", label: "Scorecards", done: has("courses") },
+    { step: "lodging", label: "Lodging", done: has("lodging") },
+    { step: "map", label: "Map", done: has("places") },
+  ];
+
   return (
     <div className="desk">
       <header className="desk-bar">
@@ -315,7 +342,33 @@ export default function Admin() {
           </a>
         </div>
 
-        <section id="setup" className="desk-sec">
+        {!ready && (
+          // Until the basics are done, the desk opens with what's left, in order. The rest of the desk
+          // (teams, arrivals, passes…) stays out of the way until there's a group to run.
+          <section id="ready" className="desk-sec desk-ready">
+            <div className="desk-head">
+              <h2>Getting your trip ready</h2>
+              <span className="desk-meta">{todo.filter((t) => t.done).length} of {todo.length} done</span>
+            </div>
+            <ol className="desk-list">
+              {todo.map((t) => (
+                <li key={t.label} className="desk-row">
+                  <div className="desk-row-top">
+                    <span className={t.done ? "road-check on" : "road-check"} aria-hidden="true">{t.done ? "✓" : ""}</span>
+                    <span className="desk-name">{t.label}</span>
+                    {(!t.done || t.always) && t.action}
+                  </div>
+                  {!t.done && <p className="desk-sub muted">{t.why}</p>}
+                </li>
+              ))}
+            </ol>
+            <p className="desk-sub muted">Nice to have, any time: {extras.map((x, i) => (
+              <span key={x.step}>{i > 0 && " · "}<Link className="desk-link" href={`/setup?step=${x.step}`}>{x.label}</Link>{x.done ? " ✓" : ""}</span>
+            ))}</p>
+          </section>
+        )}
+
+        {ready && <section id="setup" className="desk-sec">
           <div className="desk-head">
             <h2>Trip setup</h2>
             <span className="desk-meta">{setup.saved ? "Names, look, schedule, scorecards, map" : "Still the starter details"}</span>
@@ -347,8 +400,9 @@ export default function Admin() {
               ))}
             </ul>
           )}
-        </section>
+        </section>}
 
+        {ready && (
         <section id="announce" className="desk-sec">
           <div className="desk-head">
             <h2>Announcement</h2>
@@ -372,6 +426,7 @@ export default function Admin() {
             </div>
           </form>
         </section>
+        )}
 
         <section id="money" className="desk-sec">
           <div className="desk-head">
@@ -505,6 +560,7 @@ export default function Admin() {
           </section>
         )}
 
+        {ready && (
         <section id="checklist" className="desk-sec">
           <div className="desk-head">
             <h2>Golfer checklist</h2>
@@ -552,7 +608,9 @@ export default function Admin() {
             })}
           </ul>
         </section>
+        )}
 
+        {ready && (
         <section id="arrivals" className="desk-sec">
           <div className="desk-head">
             <h2>Thursday arrivals</h2>
@@ -572,7 +630,9 @@ export default function Admin() {
           </ul>
           {noArrival.length > 0 && <p className="desk-sub muted">No arrival time yet: {noArrival.map((g) => g.name).join(", ")}.</p>}
         </section>
+        )}
 
+        {ready && (
         <section id="captains" className="desk-sec">
           <div className="desk-head">
             <h2>Team captains</h2>
@@ -628,7 +688,9 @@ export default function Admin() {
             <button className="desk-link" onClick={() => run(supabase.from("trips").update({ captains: null }).eq("id", trip!.id), "Captains back to the three lowest handicaps")}>Go back to the three lowest handicaps</button>
           )}
         </section>
+        )}
 
+        {ready && (
         <section id="teams" className="desk-sec">
           <div className="desk-head">
             <h2>Teams</h2>
@@ -668,7 +730,9 @@ export default function Admin() {
             </ul>
           )}
         </section>
+        )}
 
+        {ready && (
         <section id="passes" className="desk-sec">
           <div className="desk-head">
             <h2>Gate guest passes</h2>
@@ -693,6 +757,7 @@ export default function Admin() {
             </>
           )}
         </section>
+        )}
 
         <section id="feedback" className="desk-sec">
           <div className="desk-head">

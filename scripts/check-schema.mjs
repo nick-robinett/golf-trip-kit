@@ -85,3 +85,15 @@ let anonBlocked = false; try { await db.exec("set role anon"); await db.query("u
 console.log("guest editing the trip:", anonBlocked ? "blocked" : "ALLOWED (bad)");
 if (after.lodge !== "Wizard Lodge" || after.site !== "Test Classic" || after.max_golfers !== 10 || Number(after.windows) !== 4 || !anonBlocked) { console.log("FAIL wizard"); process.exit(1); }
 console.log("activity_log rows:", await count("select count(*) from public.activity_log"));
+// After saving their name in setup, the organizer is put on the trip as a golfer (lib/organizer.ts):
+// signed in, they join like /welcome does, then link that golfer to their login.
+await q("select set_config('test.uid', $1, false)", [org]);
+await db.exec("set role authenticated");
+const orgTok = (await q("select public.submit_response('golf-trip', null, 'Arthur', 'in', '{}'::jsonb, null) t"))[0].t;
+const orgMe = (await q("select public.get_me('golf-trip', $1, null) m", [orgTok]))[0].m;
+await q("select public.set_admin_golfer($1)", [orgMe.id]);
+const linkedId = (await q("select public.admin_me() g"))[0].g;
+await db.exec("reset role");
+await q("select set_config('test.uid', '', false)");
+console.log("organizer joins and links:", linkedId === orgMe.id ? `linked as ${orgMe.name}` : "FAILED");
+if (linkedId !== orgMe.id) process.exit(1);

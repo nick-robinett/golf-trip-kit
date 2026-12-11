@@ -1348,6 +1348,7 @@ button.stat-sub { cursor: pointer; text-decoration: underline; text-decoration-s
 .setup-step.on { border-color: var(--cream); color: var(--cream); }
 .setup-step.on span { background: var(--cream); border-color: var(--cream); color: var(--ink); }
 .setup-count { margin: 10px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.setup-later { margin: 6px 0 0; font-size: 13px; color: rgb(var(--cream-rgb) / 0.7); }
 .setup-title { font-family: var(--display); font-weight: 500; font-size: 36px; line-height: 1.1; margin: 2px 0 6px; }
 .setup-lede { margin: 0 0 12px; font-size: 15px; color: var(--cream-soft); }
 .setup-sub { margin: 22px 0 8px; font: 700 13px var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
@@ -1401,6 +1402,8 @@ button.stat-sub { cursor: pointer; text-decoration: underline; text-decoration-s
 .desk-setup-cta { display: grid; gap: 8px; padding: 14px; border-radius: 12px; border: 1px solid var(--accent); background: rgb(var(--accent-rgb) / 0.08); }
 .desk-setup-cta p { margin: 0; font-size: 15px; }
 .desk-setup-cta .desk-btn { justify-self: start; }
+.desk-ready { border: 1px solid var(--accent); border-radius: 14px; padding: 14px; background: rgb(var(--accent-rgb) / 0.06); }
+.desk-ready .desk-row-top .desk-link { margin-left: auto; }
 .desk-row-top .desk-link { margin-left: auto; text-decoration: underline; }
 /* Clubhouse: invite a brand-new site's organizer to set it up */
 .setup-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin: 12px 0; }

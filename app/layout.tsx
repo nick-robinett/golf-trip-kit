@@ -19,11 +19,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const { site } = await fetchSettings();
   const title = `${site.name} · ${site.place} ${site.year}`;
   const description = `A golf trip to ${site.place}, Thursday to Sunday. See who's in and which dates work.`;
+  // The live address for link previews: Vercel's production address when it's there, else what setup saved.
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   let metadataBase: URL | undefined;
   try {
-    metadataBase = new URL(site.url);
+    metadataBase = new URL(vercel ? `https://${vercel}` : site.url);
   } catch {
-    metadataBase = undefined; // a half-typed address in setup shouldn't break every page
+    metadataBase = undefined; // an odd saved address shouldn't break every page
   }
   return {
     metadataBase,

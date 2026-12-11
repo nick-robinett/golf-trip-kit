@@ -21,9 +21,11 @@ export default function GroupStep({ trip, windows, save, run, next, saving, fail
       setStart(""); setEnd("");
     }
   };
-  const remove = (id: string) => {
+  const remove = async (id: string) => {
     if (id === trip.locked_window_id) return fail("These dates are locked in. Unlock them on the Trip desk first.");
-    if (!window.confirm("Remove these dates? Any votes for them go too.")) return;
+    // Only ask when it matters: once golfers have voted on these dates, removing them drops those votes.
+    const { count } = await supabase.from("answers").select("window_id", { count: "exact", head: true }).eq("window_id", id);
+    if (count && !window.confirm(`Remove these dates? ${count === 1 ? "1 golfer has" : `${count} golfers have`} voted on them, and those votes go too.`)) return;
     run(supabase.from("date_windows").delete().eq("id", id), "Dates removed");
   };
   const submit = async () => {

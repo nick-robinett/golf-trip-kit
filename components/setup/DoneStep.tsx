@@ -34,7 +34,7 @@ export default function DoneStep({ trip, windows, go }: StepProps & { go: (id: S
       </ul>
       <h3 className="setup-sub">Next</h3>
       <ol className="setup-next">
-        <li>Join your own trip at <Link href="/welcome">/welcome</Link>, like everyone else.</li>
+        <li>You&apos;re on the trip already. Tap the dates that work for you at <Link href="/welcome">/welcome</Link>.</li>
         <li>Send the group this link: <button type="button" className="desk-link" onClick={copy}>{copied ? "Copied" : "Copy the invite link"}</button></li>
         <li>Run the rest from the <Link href="/admin">Trip desk</Link>: costs, the deposit, booking and teams.</li>
       </ol>

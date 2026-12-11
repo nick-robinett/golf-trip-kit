@@ -117,7 +117,7 @@ function Wizard({ preview }: { preview: boolean }) {
 
   const s = mergeSettings(trip?.settings);
   const at = STEPS.findIndex((st) => st.id === step);
-  const props: StepProps = { s, trip: trip!, windows, save, run, next: nextStep, saving, fail: setError };
+  const props: StepProps = { s, trip: trip!, windows, save, run, next: nextStep, saving, fail: setError, preview };
 
   return (
     <div className="desk setup" ref={top}>
@@ -142,6 +142,7 @@ function Wizard({ preview }: { preview: boolean }) {
           ))}
         </nav>
         <p className="setup-count">Step {at + 1} of {STEPS.length}</p>
+        {step !== "done" && <p className="setup-later">Each step saves on its own. Skip anything you don&apos;t know yet: you can change all of it later from the Trip desk.</p>}
         <h1 className="setup-title">{STEPS[at].label}</h1>
         {error && <p className="error" role="alert" ref={errorBox}>{error}</p>}
         {!trip ? (

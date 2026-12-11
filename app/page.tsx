@@ -251,7 +251,14 @@ export default function Home() {
         )}
 
         {/* Once the date is locked and you've answered there's no button here, so no empty gap either. */}
-        {!(answered && locked) && <div className="hero-cta rise d3">
+        {!settings.saved ? (
+          // A brand-new site: until the organizer saves their setup, this is the first thing on the page
+          // (instead of a Join button nobody should tap yet).
+          <div className="panel setup-banner rise d3">
+            <p><b>New site.</b> Running this trip? Set it up first, then invite the group.</p>
+            <Link className="btn small" href="/setup">Set it up</Link>
+          </div>
+        ) : !(answered && locked) && <div className="hero-cta rise d3">
           {answered ? (
             <Link className="btn ghost" href="/welcome">Change my answers</Link>
           ) : me ? (
@@ -265,13 +272,6 @@ export default function Home() {
       </header>
 
       <main className="wrap">
-        {!settings.saved && (
-          // A brand-new site: until the organizer saves their setup, point them to it.
-          <div className="panel setup-banner">
-            <p><b>New site.</b> Running this trip? Make it yours in a few short steps.</p>
-            <Link className="btn small" href="/setup">Set it up</Link>
-          </div>
-        )}
         {/* Above the fold on a phone: the trip details (header), Road to the first tee, then the organizer's announcement. */}
         {locked && (
           <div id="road">
