@@ -17,7 +17,7 @@ function ago(iso: string) {
 }
 
 // The suggestion box: a feed everyone can read. Golfers on the trip can post and upvote.
-export default function SuggestionBox({ canPost }: { canPost: boolean }) {
+export default function SuggestionBox({ canPost, hole = 4 }: { canPost: boolean; hole?: number }) {
   const [items, setItems] = useState<Item[]>([]);
   const [message, setMessage] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
@@ -71,7 +71,7 @@ export default function SuggestionBox({ canPost }: { canPost: boolean }) {
 
   return (
     <section>
-      <p className="hole">Hole 4</p>
+      <p className="hole">Hole {hole}</p>
       <h2>The suggestion box</h2>
 
       {canPost ? (

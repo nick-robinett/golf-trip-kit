@@ -46,8 +46,11 @@ function Planner({ courses, onUse, onCancel }: { courses: StepProps["s"]["course
       <Pick value={ask.leaveGolf} options={[[false, "No, travel day"], [true, "One morning round"]]} onPick={(v) => set({ leaveGolf: v })} />
       <p className="plan-q">Rounds on a full day</p>
       <Pick value={ask.perDay} options={[[1, "One (18 holes)"], [2, "Two (36 holes)"]]} onPick={(v) => set({ perDay: v })} />
-      <p className="plan-q">What are you playing for?</p>
-      <Pick value={ask.compete} options={[["team", "Team cup"], ["solo", "Individual"], ["fun", "Just for fun"]]} onPick={(v) => set({ compete: v })} />
+      <p className="plan-q">What are you playing for? <small>· pick any, or none for just fun</small></p>
+      <div className="plan-pick">
+        <button type="button" className={ask.team ? "on" : ""} aria-pressed={ask.team} onClick={() => set({ team: !ask.team })}>Team cup</button>
+        <button type="button" className={ask.solo ? "on" : ""} aria-pressed={ask.solo} onClick={() => set({ solo: !ask.solo })}>Individual title</button>
+      </div>
       <p className="plan-q">Formats <small>{ask.plays.length ? "" : "· none picked: mix it up"}</small></p>
       <div className="plan-plays">
         {(Object.keys(PLAYS) as Play[]).map((p) => (
@@ -59,9 +62,10 @@ function Planner({ courses, onUse, onCancel }: { courses: StepProps["s"]["course
       <div className="plan-preview">
         <p className="plan-q">Recommended: {plan.length} round{plan.length === 1 ? "" : "s"} over {days.length} day{days.length === 1 ? "" : "s"}</p>
         <ul>{planSummary(plan).map((l) => <li key={l}>{l}</li>)}</ul>
+        <p className="setup-hint">A starting point. Next you can change any round: its format, course, time and points, or add and remove rounds.</p>
       </div>
       <div className="desk-actions">
-        <button type="button" className="desk-btn solid" disabled={!plan.length} onClick={() => onUse(plan, ask)}>Use this plan</button>
+        <button type="button" className="desk-btn solid" disabled={!plan.length} onClick={() => onUse(plan, ask)}>Start from this plan</button>
         {onCancel && <button type="button" className="desk-btn" onClick={onCancel}>Keep my rounds</button>}
       </div>
     </div>
@@ -80,13 +84,15 @@ export default function ScheduleStep({ s, save, next, saving, fail }: StepProps)
   const [planning, setPlanning] = useState(isExample);
   const usePlan = (plan: typeof rounds, ask: PlanAsk) => {
     setRounds(plan);
-    if (ask.compete === "team") {
+    if (ask.team) {
       const days = tripDays(ask.arrive, ask.leave);
       setDraw({ ...draw, day: days[0], when: draw.when || "Night · at the house" });
     }
     setPlanning(false);
     setOpen(null);
+    setFromPlan(true);
   };
+  const [fromPlan, setFromPlan] = useState(false);
 
   const edit = (i: number, patch: Partial<Round>) => setRounds(rounds.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const counts = (r: Round, kind: "team" | "individual", on: boolean): Round["counts"] =>
@@ -112,6 +118,7 @@ export default function ScheduleStep({ s, save, next, saving, fail }: StepProps)
         <button type="button" className="desk-link plan-again" onClick={() => setPlanning(true)}>Plan it for me instead</button>
       )}
       {!planning && <>
+      {fromPlan && <p className="plan-done">Here&apos;s your plan. Tap any round to change it, or add one at the bottom. Save when it looks right.</p>}
       <datalist id="setup-courses">{courseNames.map((n) => <option key={n} value={n} />)}</datalist>
       <ul className="setup-list">
         {rounds.map((r, i) => {

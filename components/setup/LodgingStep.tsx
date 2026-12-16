@@ -57,7 +57,7 @@ export default function LodgingStep({ s, save, next, saving, fail }: StepProps) 
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); fill(); } }} />
             <button type="button" className="desk-btn" disabled={reading} onClick={fill}>{reading ? "Reading…" : "Fill in"}</button>
           </div>
-          <small className="setup-hint">{got || "Airbnb or Vrbo. It fills in the name, a photo, bedrooms and baths. Or type it all below."}</small>
+          <small className="setup-hint">{got || "Use the listing's public page, the one you'd book from (airbnb.com/rooms/… or vrbo.com/…), not a reservation or guest link. It fills in the name, a photo, bedrooms and baths. Or type it all below."}</small>
         </label>
       </div>
       {l.photos[0] && (

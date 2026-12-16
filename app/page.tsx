@@ -175,6 +175,13 @@ export default function Home() {
     window.setTimeout(() => setCopied(false), 2500);
   };
 
+  // Sections are numbered as holes, in order, skipping any that aren't shown.
+  const showBoard = !!locked || ranked.length > 0;
+  const showPlan = !!locked && plan.length > 0;
+  const holeOf = { board: 1, field: showBoard ? 2 : 1 } as const;
+  const planHole = holeOf.field + 1;
+  const ideasHole = holeOf.field + (showPlan ? 2 : 1);
+
   return (
     <>
       <Backdrop photo="scene" only />
@@ -288,7 +295,8 @@ export default function Home() {
         )}
         <NextStep board={board} me={me} onChange={load} />
 
-        <section>
+        {/* No dates yet (a new site): nothing to rank, so no leaderboard until the organizer adds some. */}
+        {(locked || ranked.length > 0) && <section>
           <p className="hole">Hole 1</p>
           {locked ? (
             <>
@@ -308,13 +316,13 @@ export default function Home() {
             <>
               <h2>The leaderboard</h2>
               {leader && <p className="board-note">In date order. The flag marks the dates most of us can make.</p>}
-              {ranked.length === 0 ? <p className="note">Dates are on their way.</p> : dateRows}
+              {dateRows}
             </>
           )}
-        </section>
+        </section>}
 
         <section>
-          <p className="hole">Hole 2</p>
+          <p className="hole">Hole {holeOf.field}</p>
           <h2>The field</h2>
           <div className="field compact">
             {sorted.map((g: Golfer) => {
@@ -340,7 +348,7 @@ export default function Home() {
 
         {locked && plan.length > 0 && (
           <section>
-            <p className="hole">Hole 3</p>
+            <p className="hole">Hole {planHole}</p>
             <h2>The plan</h2>
             <ul className="itinerary plan">
               {plan.map((d, i) => (
@@ -352,7 +360,7 @@ export default function Home() {
         )}
 
         {/* Everyone can read the suggestions; golfers on the trip (recognised on this device) can post and upvote. */}
-        <SuggestionBox canPost={!!me && (me.status === "in" || me.status === "maybe")} />
+        <SuggestionBox hole={ideasHole} canPost={!!me && (me.status === "in" || me.status === "maybe")} />
       </main>
 
       <footer className="wrap">

@@ -92,7 +92,8 @@ export default function ProfilePage() {
 
   const load = useCallback(async () => {
     setMode({ kind: "loading" });
-    const g = new URLSearchParams(window.location.search).get("g");
+    const q = new URLSearchParams(window.location.search);
+    const g = q.get("g");
     const viewer: Viewer = await loadViewer();
 
     const showPublic = async (id: string) => {
@@ -113,6 +114,12 @@ export default function ProfilePage() {
         fill(target.profile);
         setMode({ kind: "edit", target, by: "organizer", mine: viewer.me?.id === target.id });
         return;
+      }
+      // Your own profile first (the organizer is on the trip too); everyone else's from "All profiles".
+      if (viewer.me && !q.has("all")) {
+        const { data } = await supabase.rpc("admin_get_golfer", { p_golfer_id: viewer.me.id });
+        const target = data as Me | null;
+        if (target) { fill(target.profile); setMode({ kind: "edit", target, by: "organizer", mine: true }); return; }
       }
       const { data } = await supabase.rpc("get_board", { p_slug: TRIP_SLUG, p_passcode: null });
       const board = data as Board | null;
@@ -174,10 +181,11 @@ export default function ProfilePage() {
             <ul className="pick-list">
               {mode.golfers.map((g) => (
                 <li key={g.id} className="pick-row panel">
-                  <Link href={`/profile?g=${g.id}`} className="pick-link">
+                  {/* A full page load: the profile reads the address once when it opens. */}
+                  <a href={`/profile?g=${g.id}`} className="pick-link">
                     <span className="me-ball big">{initials(g.name)}</span>
                     <span className="pick-name">{g.name}{mode.linked === g.id && <em className="pick-you">You</em>}</span>
-                  </Link>
+                  </a>
                   {mode.linked !== g.id && <button className="btn small ghost" onClick={() => linkMe(g.id)}>This is me</button>}
                 </li>
               ))}
@@ -217,6 +225,7 @@ export default function ProfilePage() {
                 ? "Kept by you, used all trip: your handicap and game for the Cup, a phone for tee times, and how you're getting there."
                 : `Fix anything for ${splitName(mode.target.name).first}. They can still edit it themselves.`}
             </p>
+            {mode.by === "organizer" && <p className="profile-all"><a href="/profile?all">{mode.mine ? "Organizer: see everyone's profiles →" : "← All profiles"}</a></p>}
 
             <p className="group-label">Handicap</p>
             <div className="profile-pair">

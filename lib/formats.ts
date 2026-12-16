@@ -54,11 +54,13 @@ export type PlanAsk = {
   arriveGolf: boolean;     // a fun 9 the evening you arrive
   leaveGolf: boolean;      // a morning round the day you leave
   perDay: 1 | 2;           // rounds on each full day (2 = 36 holes)
-  compete: "team" | "solo" | "fun";
+  team: boolean;           // a team cup: rounds pay team points
+  solo: boolean;           // an individual title: low net over the stroke rounds, played in flights
+                           // (neither = just for fun)
   plays: Play[];           // formats to use; empty = mix it up
 };
 
-export const DEFAULT_ASK: PlanAsk = { arrive: "Thu", leave: "Sun", arriveGolf: true, leaveGolf: false, perDay: 2, compete: "team", plays: [] };
+export const DEFAULT_ASK: PlanAsk = { arrive: "Thu", leave: "Sun", arriveGolf: true, leaveGolf: false, perDay: 2, team: true, solo: true, plays: [] };
 
 // The days from arrival to leaving, wrapping past Sunday ("Fri" → "Mon": Fri Sat Sun Mon). At most 7.
 export function tripDays(arrive: string, leave: string): string[] {
@@ -86,7 +88,7 @@ export function recommendPlan(ask: PlanAsk, courses: Pick<Course, "name" | "hole
   if (days.length === 1 && !slots.length) slots.push({ day: days[0], when: "Morning", holes: 18, fun: false });
 
   const real = slots.filter((s) => !s.fun);
-  const order = pickPlays(ask.plays.length ? ask.plays : ["bestball", "stableford", "stroke", "scramble"], real.length, ask.compete);
+  const order = pickPlays(ask.plays.length ? ask.plays : ["bestball", "stableford", "stroke", "scramble"], real.length, ask.team, ask.solo);
   const full18 = courses.filter((c) => c.holes.length === 18).map((c) => c.name);
   const nines = courses.filter((c) => c.holes.length === 9).map((c) => c.name);
   const taken: string[] = [];
@@ -96,8 +98,8 @@ export function recommendPlan(ask: PlanAsk, courses: Pick<Course, "name" | "hole
   return slots.map((s) => {
     const play: Play = s.fun ? "scramble" : order[k];
     const n = s.fun ? -1 : k++;
-    const pays = !s.fun && ask.compete === "team";
-    const solo = !s.fun && ask.compete !== "fun" && play !== "scramble";
+    const pays = !s.fun && ask.team;
+    const solo = !s.fun && ask.solo && play !== "scramble";
     const title = s.fun ? "Welcome scramble" : n === real.length - 1 && real.length > 1 ? `Final ${PLAYS[play].label.toLowerCase()}` : n === 0 ? "Opening round" : `Round ${n + 1}`;
     const id = newId(`${s.day}-${s.when}`, taken);
     taken.push(id);
@@ -110,16 +112,16 @@ export function recommendPlan(ask: PlanAsk, courses: Pick<Course, "name" | "hole
       counts: [...(pays ? (["team"] as const) : []), ...(solo ? (["individual"] as const) : [])],
       teamScore: pays ? p.teamScore : "", groups: s.fun ? "Whoever's there" : p.groups, allowance: p.allowance,
       points: pays ? [6, 4, 2] : [0, 0, 0],
-      titleRound: ask.compete !== "fun" && n === (strokeAt >= 0 ? strokeAt : -2),
+      titleRound: ask.solo && n === (strokeAt >= 0 ? strokeAt : -2),
     } satisfies Round;
   });
 }
 
 // Spreads the chosen formats over the rounds: stroke play lands mid-trip, a scramble last.
-function pickPlays(chosen: Play[], n: number, compete: PlanAsk["compete"]): Play[] {
+function pickPlays(chosen: Play[], n: number, team: boolean, solo: boolean): Play[] {
   if (n <= 0) return [];
   const uniq = [...new Set(chosen)];
-  if (compete === "solo") return Array.from({ length: n }, (_, i) => (uniq.includes("stroke") ? "stroke" : uniq[i % uniq.length]));
+  if (solo && !team) return Array.from({ length: n }, (_, i) => (uniq.includes("stroke") ? "stroke" : uniq[i % uniq.length]));
   const middle = uniq.filter((p) => p !== "scramble");
   const out: Play[] = [];
   for (let i = 0; i < n; i++) out.push(middle.length ? middle[i % middle.length] : uniq[0]);

@@ -289,8 +289,8 @@ export default function Welcome() {
             <p className="eyebrow"><Flag />Good to have you, {first}</p>
             <h1>Which dates are <em>best?</em></h1>
             <p className="lede">
-              {lockedWindow ? <>The date is set: <b className="lede-lead">{windowLabel(lockedWindow)}</b>. Can you make it? </> : leadWindow ? <>Most of the group can make <b className="lede-lead">{windowLabel(leadWindow)}</b>. </> : "All Thursday to Sunday. "}
-              Tap once for yes, twice for maybe.
+              {lockedWindow ? <>The date is set: <b className="lede-lead">{windowLabel(lockedWindow)}</b>. Can you make it? </> : leadWindow ? <>Most of the group can make <b className="lede-lead">{windowLabel(leadWindow)}</b>. </> : ""}
+              {board.windows.length ? "Tap once for yes, twice for maybe." : "No dates to vote on yet. Tap Finish; they'll show up on the Clubhouse once they're added."}
             </p>
             <div className="controls choices">
               {board.windows.map((w) => {

@@ -83,7 +83,7 @@ const after = (await q("select settings->'lodging'->>'name' lodge, settings->'si
 console.log("after the wizard:", JSON.stringify(after));
 let anonBlocked = false; try { await db.exec("set role anon"); await db.query("update public.trips set settings = '{}'"); } catch { anonBlocked = true; } finally { await db.exec("reset role"); }
 console.log("guest editing the trip:", anonBlocked ? "blocked" : "ALLOWED (bad)");
-if (after.lodge !== "Wizard Lodge" || after.site !== "Test Classic" || after.max_golfers !== 10 || Number(after.windows) !== 4 || !anonBlocked) { console.log("FAIL wizard"); process.exit(1); }
+if (after.lodge !== "Wizard Lodge" || after.site !== "Test Classic" || after.max_golfers !== 10 || Number(after.windows) !== 1 || !anonBlocked) { console.log("FAIL wizard"); process.exit(1); }
 console.log("activity_log rows:", await count("select count(*) from public.activity_log"));
 // After saving their name in setup, the organizer is put on the trip as a golfer (lib/organizer.ts):
 // signed in, they join like /welcome does, then link that golfer to their login.

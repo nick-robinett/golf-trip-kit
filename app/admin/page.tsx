@@ -9,12 +9,13 @@ import { Badge } from "@/components/Brand";
 import { ArchiveIcon, CheckIcon, ClockIcon, EyeIcon, ExitIcon, LinkIcon, LockIcon, TrashIcon } from "@/components/DeskIcons";
 import { supabase } from "@/lib/supabase";
 import { costShare, dollarRange, dollars, type CostLine, type House } from "@/lib/board";
-import { TRIP_SLUG, type Answer, type Board, type DateWindow, type Status, addDays, rankWindows, shortName, windowDays, windowLabel } from "@/lib/board";
+import { TRIP_SLUG, type Answer, type Board, type DateWindow, type Status, rankWindows, shortName, windowDays, windowLabel } from "@/lib/board";
 import { describe, when, type ActivityEntry, type FeedbackNote } from "@/lib/activity";
 import { useSettings } from "@/components/Settings";
 import { cupNumbers } from "@/lib/settings";
 import { THEMES } from "@/lib/theme";
 import { SignIn } from "@/components/setup/parts";
+import RangeCalendar from "@/components/RangeCalendar";
 import { readListingLink } from "@/lib/organizer";
 
 // The Trip desk's tabs, so it isn't one long page. Each section belongs to one.
@@ -73,8 +74,6 @@ export default function Admin() {
     try { setKeptPairs(JSON.parse(localStorage.getItem("desk:kept-pairs") ?? "[]")); } catch {}
   }, []);
 
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
   const [newName, setNewName] = useState("");
   // Drafts for the organizer's money, deadline, announcement and house forms.
   const [lines, setLines] = useState<{ label: string; amount: string; split: "shared" | "each"; note?: string | null }[]>([]);
@@ -414,7 +413,7 @@ export default function Admin() {
         </nav>
 
         {tab === "cup" && !ready && (
-          <p className="desk-empty desk-sec">Captains and teams open here once the trip is ready and the group has joined.</p>
+          <p className="desk-empty desk-sec">Captains and teams open here once the checklist above is done. Then, as golfers join and add their handicaps, the three lowest are suggested as captains.</p>
         )}
 
         {ready && <section id="setup" hidden={tab !== "settings"} className="desk-sec">
@@ -726,20 +725,10 @@ export default function Admin() {
             <input className="desk-input" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Add golfer: first and last name" maxLength={40} aria-label="New golfer name" />
             <button className="desk-btn solid" type="submit">Add</button>
           </form>
-          <form
-            className="desk-inline"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!start || !end) { setError("Choose a start and end date."); return; }
-              if (end < start) { setError("The end date is before the start date."); return; }
-              run(supabase.from("date_windows").insert({ trip_id: trip!.id, start_date: start, end_date: end }), "Dates added");
-              setStart(""); setEnd("");
-            }}
-          >
-            <input className="desk-input" type="date" value={start} aria-label="New dates: start" onChange={(e) => { setStart(e.target.value); if (e.target.value) setEnd(addDays(e.target.value, 3)); }} />
-            <input className="desk-input" type="date" value={end} aria-label="New dates: end" onChange={(e) => setEnd(e.target.value)} />
-            <button className="desk-btn solid" type="submit">Add dates</button>
-          </form>
+          <details className="desk-details">
+            <summary>Add dates to vote on</summary>
+            <RangeCalendar taken={windows} onAdd={(start, end) => run(supabase.from("date_windows").insert({ trip_id: trip!.id, start_date: start, end_date: end }), "Dates added")} />
+          </details>
         </section>
 
         {dupes.length > 0 && (

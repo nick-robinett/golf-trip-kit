@@ -4,22 +4,21 @@ import { useState } from "react";
 import { Num, StepFoot } from "@/components/setup/parts";
 import { TrashIcon } from "@/components/DeskIcons";
 import { supabase } from "@/lib/supabase";
-import { addDays, windowLabel } from "@/lib/board";
+import { windowLabel } from "@/lib/board";
+import RangeCalendar from "@/components/RangeCalendar";
 import type { StepProps } from "@/components/setup/types";
 
 // Step 2: how many can come, how many it takes to go, and the weekends everyone votes on.
 export default function GroupStep({ trip, windows, save, run, next, saving, fail }: StepProps) {
   const [max, setMax] = useState(trip.max_golfers);
   const [min, setMin] = useState(trip.min_golfers ?? Math.min(8, trip.max_golfers));
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  const [adding, setAdding] = useState(false);
 
-  const add = async () => {
-    if (!start || !end) return fail("Pick the first and last day.");
-    if (end < start) return fail("The last day comes after the first.");
-    if (await run(supabase.from("date_windows").insert({ trip_id: trip.id, start_date: start, end_date: end }), "Dates added")) {
-      setStart(""); setEnd("");
-    }
+  const add = async (start: string, end: string) => {
+    if (windows.some((w) => w.start_date === start && w.end_date === end)) return fail("Those dates are already up for a vote.");
+    setAdding(true);
+    await run(supabase.from("date_windows").insert({ trip_id: trip.id, start_date: start, end_date: end }), "Dates added");
+    setAdding(false);
   };
   const remove = async (id: string) => {
     if (id === trip.locked_window_id) return fail("These dates are locked in. Unlock them on the Trip desk first.");
@@ -47,7 +46,7 @@ export default function GroupStep({ trip, windows, save, run, next, saving, fail
 
       <h3 className="setup-sub">Dates to vote on</h3>
       <ul className="desk-list">
-        {windows.length === 0 && <li className="desk-empty">No dates yet. Add two or three options below.</li>}
+        {windows.length === 0 && <li className="desk-empty">None yet. Pick two or three options on the calendar.</li>}
         {windows.map((w) => (
           <li key={w.id} className="desk-row">
             <div className="desk-row-top">
@@ -58,13 +57,7 @@ export default function GroupStep({ trip, windows, save, run, next, saving, fail
           </li>
         ))}
       </ul>
-      <div className="desk-form setup-gap">
-        <div className="desk-form-row">
-          <label>First day<input className="desk-input" type="date" value={start} onChange={(e) => { setStart(e.target.value); if (e.target.value && !end) setEnd(addDays(e.target.value, 3)); }} /></label>
-          <label>Last day<input className="desk-input" type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} /></label>
-        </div>
-        <button type="button" className="desk-btn" onClick={add}>Add these dates</button>
-      </div>
+      <RangeCalendar taken={windows} onAdd={add} busy={adding} />
       <StepFoot onSave={submit} onSkip={next} saving={saving} />
     </>
   );

@@ -1451,3 +1451,22 @@ button.stat-sub { cursor: pointer; text-decoration: underline; text-decoration-s
 .plan-preview { margin-top: 6px; padding-top: 10px; border-top: 1px solid rgb(var(--cream-rgb) / 0.15); }
 .plan-preview ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
 .plan-again { margin-bottom: 10px; }
+.profile-all { margin: -4px 0 14px; font-size: 14px; }
+.profile-all a { color: var(--accent); }
+
+/* Date range calendar (setup and the Trip desk): tap the first day, then the last. */
+.rcal { margin-top: 12px; padding: 14px; border-radius: 16px; background: rgb(var(--cream-rgb) / 0.05); border: 1px solid rgb(var(--cream-rgb) / 0.14); }
+.rcal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.rcal-nav { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgb(var(--cream-rgb) / 0.2); background: transparent; color: var(--cream); font-size: 20px; cursor: pointer; }
+.rcal-nav:disabled { opacity: 0.3; cursor: default; }
+.rcal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.rcal-dow { text-align: center; font-size: 11px; opacity: 0.6; padding: 4px 0; }
+.rcal-day { position: relative; aspect-ratio: 1; border: 0; border-radius: 10px; background: transparent; color: var(--cream); font: inherit; font-size: 15px; cursor: pointer; }
+.rcal-day:disabled { opacity: 0.25; cursor: default; }
+.rcal-day.today { box-shadow: inset 0 0 0 1px rgb(var(--cream-rgb) / 0.35); }
+.rcal-day.taken::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
+.rcal-day.on { background: rgb(var(--cream-rgb) / 0.16); border-radius: 0; }
+.rcal-day.edge { background: var(--cream); color: var(--ink); border-radius: 10px; font-weight: 700; }
+.rcal-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 14px; }
+.rcal-foot small { display: block; opacity: 0.7; font-size: 12px; }
+.plan-done { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: rgb(var(--cream-rgb) / 0.08); border-left: 3px solid var(--accent); font-size: 14px; }

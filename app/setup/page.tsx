@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/Brand";
 import { ExitIcon } from "@/components/DeskIcons";
@@ -34,6 +35,7 @@ export default function Setup() {
 function Wizard({ preview }: { preview: boolean }) {
   const auth = useOrganizer(preview);
   const [trip, setTrip] = useState<TripRow | null>(null);
+  const router = useRouter();
   const [windows, setWindows] = useState<DateWindow[]>([]);
   const [step, setStep] = useState<StepId>("names");
   const [saving, setSaving] = useState(false);
@@ -78,6 +80,9 @@ function Wizard({ preview }: { preview: boolean }) {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     if (token) await fetch("/api/refresh", { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+    // The setup is read once when the site opens (the layout), so refresh it in this tab too: otherwise
+    // going back to the Clubhouse without a reload still shows the "New site" banner and the old names.
+    router.refresh();
   };
 
   const buildMap = async () => {
