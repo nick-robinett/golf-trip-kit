@@ -7,13 +7,17 @@ import { WEEKDAYS, blankRound } from "@/lib/setup";
 import { dayName } from "@/lib/settings";
 import type { Round } from "@/lib/cup";
 import type { StepProps } from "@/components/setup/types";
-import { DEFAULT_ASK, PLAYS, planSummary, playOf, recommendPlan, tripDays, withPlay, type PlanAsk, type Play } from "@/lib/formats";
+import { PLAYS, TEMPLATES, planReasons, planSummary, playOf, recommendPlan, tripDays, withPlay, type PlanAsk, type Play } from "@/lib/formats";
 import { ROUNDS as EXAMPLE_ROUNDS } from "@/lib/cup";
 
-// The questions that build a recommended plan. One screen, answers as big buttons.
+// Start from a template (a common shape of trip), adjust the answers if you like, see the plan and why,
+// then start from it and edit any round.
 function Planner({ courses, onUse, onCancel }: { courses: StepProps["s"]["courses"]; onUse: (r: ReturnType<typeof recommendPlan>, ask: PlanAsk) => void; onCancel?: () => void }) {
-  const [ask, setAsk] = useState<PlanAsk>(DEFAULT_ASK);
+  const [tpl, setTpl] = useState(TEMPLATES[0].id);
+  const [ask, setAsk] = useState<PlanAsk>(TEMPLATES[0].ask);
   const set = (p: Partial<PlanAsk>) => setAsk({ ...ask, ...p });
+  const choose = (id: string) => { setTpl(id); setAsk(TEMPLATES.find((t) => t.id === id)!.ask); };
+  const changed = JSON.stringify(ask) !== JSON.stringify(TEMPLATES.find((t) => t.id === tpl)?.ask);
   const plan = recommendPlan(ask, courses);
   const days = tripDays(ask.arrive, ask.leave);
   const Pick = <T extends string | number | boolean>({ value, options, onPick }: { value: T; options: [T, string][]; onPick: (v: T) => void }) => (
@@ -26,8 +30,16 @@ function Planner({ courses, onUse, onCancel }: { courses: StepProps["s"]["course
   const togglePlay = (p: Play) => set({ plays: ask.plays.includes(p) ? ask.plays.filter((x) => x !== p) : [...ask.plays, p] });
   return (
     <div className="panel plan">
-      <h3 className="setup-sub first">Plan it for me</h3>
-      <p className="setup-hint">A few answers and you get a recommended schedule. Change any round after.</p>
+      <h3 className="setup-sub first">Pick a starting point</h3>
+      <div className="plan-tpls">
+        {TEMPLATES.map((t) => (
+          <button key={t.id} type="button" className={t.id === tpl ? "on" : ""} aria-pressed={t.id === tpl} onClick={() => choose(t.id)}>
+            <b>{t.label}{t.id === tpl && changed ? " · adjusted" : ""}</b><small>{t.blurb}</small>
+          </button>
+        ))}
+      </div>
+      <details className="desk-details plan-adjust">
+        <summary>Adjust: days, rounds, what you play for, formats</summary>
       <div className="desk-form-row">
         <label>Arrive
           <select className="desk-select" value={ask.arrive} onChange={(e) => set({ arrive: e.target.value })}>
@@ -59,9 +71,14 @@ function Planner({ courses, onUse, onCancel }: { courses: StepProps["s"]["course
           </button>
         ))}
       </div>
+      </details>
       <div className="plan-preview">
         <p className="plan-q">Recommended: {plan.length} round{plan.length === 1 ? "" : "s"} over {days.length} day{days.length === 1 ? "" : "s"}</p>
         <ul>{planSummary(plan).map((l) => <li key={l}>{l}</li>)}</ul>
+        {planReasons(ask, plan).length > 0 && <>
+          <p className="plan-q">Why this plan</p>
+          <ul className="plan-why">{planReasons(ask, plan).map((l) => <li key={l}>{l}</li>)}</ul>
+        </>}
         <p className="setup-hint">A starting point. Next you can change any round: its format, course, time and points, or add and remove rounds.</p>
       </div>
       <div className="desk-actions">

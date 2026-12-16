@@ -93,7 +93,8 @@ export function recommendPlan(ask: PlanAsk, courses: Pick<Course, "name" | "hole
   const nines = courses.filter((c) => c.holes.length === 9).map((c) => c.name);
   const taken: string[] = [];
   let k = 0;
-  const strokeAt = order.indexOf("stroke");
+  // The flights round: mid-trip when there's a team cup too, otherwise the last stroke round (the finale).
+  const strokeAt = ask.team ? order.indexOf("stroke") : order.lastIndexOf("stroke");
 
   return slots.map((s) => {
     const play: Play = s.fun ? "scramble" : order[k];
@@ -205,4 +206,50 @@ export function standings(rounds: Round[], teams: { id: string; name: string }[]
     }
   }
   return out.sort((a, b) => b.points - a.points);
+}
+
+// ---------- Starter templates ----------
+// Common shapes of a golf trip. Picking one fills in the planner's answers; every answer stays changeable,
+// and every round can be edited after "Start from this plan".
+export const TEMPLATES: { id: string; label: string; blurb: string; ask: PlanAsk }[] = [
+  {
+    id: "cup", label: "The Cup weekend",
+    blurb: "A fun 9 the night you arrive, two days of 36 for team points and an individual title, a scramble to finish.",
+    ask: { arrive: "Thu", leave: "Sun", arriveGolf: true, leaveGolf: false, perDay: 2, team: true, solo: true, plays: [] },
+  },
+  {
+    id: "easy", label: "Easy pace",
+    blurb: "One round a day in team formats that keep everyone in it. Afternoons free for the pool.",
+    ask: { arrive: "Thu", leave: "Sun", arriveGolf: false, leaveGolf: true, perDay: 1, team: true, solo: false, plays: ["bestball", "stableford", "scramble"] },
+  },
+  {
+    id: "marathon", label: "All the golf",
+    blurb: "36 holes every full day and a last round before you leave. For groups who came to play.",
+    ask: { arrive: "Thu", leave: "Sun", arriveGolf: true, leaveGolf: true, perDay: 2, team: true, solo: true, plays: ["bestball", "stroke", "stableford", "scramble"] },
+  },
+  {
+    id: "solo", label: "Individual championship",
+    blurb: "Stroke play every day, low net wins. Flights for the last round, so every handicap has a race.",
+    ask: { arrive: "Thu", leave: "Sun", arriveGolf: false, leaveGolf: true, perDay: 1, team: false, solo: true, plays: ["stroke"] },
+  },
+  {
+    id: "fun", label: "Just for fun",
+    blurb: "No points, no pressure. Scrambles and best ball, one a day.",
+    ask: { arrive: "Fri", leave: "Sun", arriveGolf: false, leaveGolf: true, perDay: 1, team: false, solo: false, plays: ["scramble", "bestball"] },
+  },
+];
+
+// Why the plan looks the way it does, in a few short lines, so the organizer can judge it.
+export function planReasons(ask: PlanAsk, plan: Round[]): string[] {
+  const out: string[] = [];
+  const real = plan.filter((r) => r.counts.length || r.holes === 18);
+  const plays = real.map((r) => playOf(r));
+  if (ask.arriveGolf) out.push("A fun 9 on arrival gets everyone loose. Late flights don't cost anyone points.");
+  if (ask.perDay === 2) out.push("36-hole days are long: book carts and an early first tee time.");
+  if (ask.team && plays[plays.length - 1] === "scramble" && plays.length > 1) out.push("A scramble last keeps every team in it until the final hole.");
+  if (ask.solo && plays.includes("stroke")) out.push(ask.team ? "Stroke play mid-trip sets the individual title and the flights, with golf still to come." : "Stroke play counts every shot, so the individual title is a fair fight.");
+  if (ask.team && plays.includes("stableford")) out.push("Stableford caps a blow-up hole, so one bad hole doesn't sink a team.");
+  if (!ask.team && !ask.solo) out.push("No points anywhere. Add a team cup or an individual title later if the group wants one.");
+  if (ask.team && plan.some((r) => r.points[0] > 0)) out.push(`Every points round pays 6, 4 and 2, so no single round decides the cup.`);
+  return out.slice(0, 4);
 }
